@@ -1,10 +1,19 @@
 body.light-mode {
-    background: #f5f5f5;
+    background: #e8e8e8;
 }
 
 body.light-mode .topbar {
-    background: #e8e8e8;
+    background: transparent;
     border-bottom-color: #d0d0d0;
+}
+
+body.light-mode .menu-toggle,
+body.light-mode .menu-toggle:focus {
+    outline: none;
+}
+
+body.light-mode .menu-toggle:hover {
+    background-color: rgba(0,0,0,0.08);
 }
 
 body.light-mode .topbar-menu-btn {
@@ -13,8 +22,14 @@ body.light-mode .topbar-menu-btn {
 
 body.light-mode .topbar-menu-btn:hover,
 body.light-mode .topbar-menu-btn.active {
-    background: rgba(0,0,0,0.08);
+    background: transparent;
     color: #000;
+}
+
+body.light-mode .topbar-menu-btn:hover > span,
+body.light-mode .topbar-menu-btn.active > span {
+    background-color: rgba(0,0,0,0.08);
+    color: #47A1FF;
 }
 
 body.light-mode .topbar-dropdown {
@@ -30,6 +45,10 @@ body.light-mode .topbar-dropdown button {
 body.light-mode .topbar-dropdown button:hover span,
 body.light-mode .topbar-dropdown button:hover .dd-row {
     background: rgba(0,0,0,0.07);
+}
+
+body.light-mode .topbar-dropdown button:hover > span:not(.dd-shortcut):not(.dd-label) {
+    background-color: rgba(0,0,0,0.07);
 }
 
 body.light-mode .topbar-dropdown hr {
@@ -124,10 +143,6 @@ body.light-mode .tree-label {
     color: #444a58;
 }
 
-body.light-mode .tree-root {
-    color: #1a1d23;
-}
-
 body.light-mode .indent-guide {
     background-color: #d0d3db;
 }
@@ -194,4 +209,129 @@ body.light-mode .line-number {
 
 body.light-mode .line-number.active {
     color: #888;
+}
+
+body.light-mode .topbar-dropdown {
+    outline-color: #d0d0d0;
+}
+
+body.light-mode .theme-submenu {
+    background: #f0f0f0;
+    outline-color: #d0d0d0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+body.light-mode .menu-icon {
+    filter: brightness(0);
+}
+
+body.light-mode .tabbar-wrapper::after {
+    background-color: #d0d0d0;
+}
+
+body.light-mode .tab-border-cover {
+    background-color: #f5f5f5;
+}
+
+body.light-mode .filename {
+    border-right-color: #d0d0d0;
+}
+
+body.light-mode .filename span {
+    color: #555b6a;
+}
+
+body.light-mode .line-numbers {
+    background-color: #ffffff;
+}
+
+body.light-mode .tree-icon {
+    filter: brightness(0) invert(0.3);
+}
+
+body.light-mode .tree-icon.folder {
+    filter: brightness(0) invert(0.4);
+}
+
+body.light-mode .tree-inline-input {
+    background: #ffffff;
+    color: #1a1d23;
+}
+
+body.light-mode .welcome-btn img {
+    filter: brightness(0) invert(0.2);
+}
+
+body.light-mode .scrollbar-track {
+    border-left-color: #d0d0d0;
+}
+
+body.light-mode .cm-selectionMatch {
+    background-color: rgba(26, 125, 232, 0.18) !important;
+}
+
+body.light-mode .cm-selectionBackground {
+    background-color: rgba(26, 125, 232, 0.28) !important;
+}
+
+body.light-mode .cm-focused .cm-selectionBackground {
+    background-color: rgba(26, 125, 232, 0.28) !important;
+}
+
+body.light-mode .cm-content .tok-keyword {
+    color: #a626a4 !important;
+}
+
+body.light-mode .cm-content .tok-string {
+    color: #50a14f !important;
+}
+
+body.light-mode .cm-content .tok-number,
+body.light-mode .cm-content .tok-atom,
+body.light-mode .cm-content .tok-bool,
+body.light-mode .cm-content .tok-null {
+    color: #986801 !important;
+}
+
+body.light-mode .cm-content .tok-comment {
+    color: #8a9199 !important;
+}
+
+body.light-mode .cm-content .tok-variableName,
+body.light-mode .cm-content .tok-operator,
+body.light-mode .cm-content .tok-punctuation,
+body.light-mode .cm-content .tok-meta {
+    color: #24292e !important;
+}
+
+body.light-mode .cm-content .tok-propertyName,
+body.light-mode .cm-content .tok-typeName,
+body.light-mode .cm-content .tok-className,
+body.light-mode .cm-content .tok-attributeName,
+body.light-mode .cm-content .tok-labelName,
+body.light-mode .cm-content .tok-heading,
+body.light-mode .cm-content .tok-link {
+    color: #005cc5 !important;
+}
+
+body.light-mode .cm-content .tok-tagName,
+body.light-mode .cm-content .tok-invalid {
+    color: #d73a49 !important;
+}
+
+body.light-mode .tabbar {
+    background-color: #ebebeb;
+}
+
+body.light-mode .tabbar-wrapper {
+    border-top-color: #d0d0d0;
+    border-right-color: #d0d0d0;
+}
+
+body.light-mode .tab-name {
+    color: #555b6a;
+}
+
+body.light-mode .tab.active .tab-name {
+    color: #1a1d23;
 }

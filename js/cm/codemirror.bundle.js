@@ -22552,5 +22552,5 @@
   ])();
 
   // entry.js
-  window.__CM = { EditorView, basicSetup, EditorState, ViewPlugin, EditorSelection, Prec, Facet };
+  window.__CM = { EditorView, basicSetup, EditorState, ViewPlugin, EditorSelection, Prec, Facet, keymap };
 })();

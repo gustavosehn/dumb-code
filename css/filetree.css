@@ -13,6 +13,21 @@ border-left: 1px solid #313337;
 border-top: 1px solid #3a3d45;
 }
 
+body.no-filetree .filetree {
+display: none;
+}
+
+body.no-filetree .tabbar-wrapper,
+body.no-filetree .filename,
+body.no-filetree .code-editor,
+body.no-filetree .welcome-page {
+width: 100%;
+}
+
+body.no-filetree .scrollbar-track {
+right: 0;
+}
+
 .tree-row {
 display: flex;
 align-items: center;
@@ -96,7 +111,7 @@ caret-color: transparent;
 }
 
 .tree-inline-input-wrapper .fake-cursor {
-width: 2px;
+width: 1.33px;
 }
 
 .tree-row.placeholder {

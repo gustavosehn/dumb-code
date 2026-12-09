@@ -39,6 +39,37 @@ cursor: text;
 outline: none;
 }
 
+.media-viewer {
+position: absolute;
+inset: 0;
+display: none;
+align-items: center;
+justify-content: center;
+overflow: hidden;
+z-index: 20;
+}
+
+.media-viewer.active {
+display: flex;
+}
+
+.media-viewer img,
+.media-viewer video {
+max-width: 100%;
+max-height: 100%;
+object-fit: contain;
+user-select: none;
+-webkit-user-drag: none;
+}
+
+.media-viewer img {
+cursor: grab;
+}
+
+.media-viewer.dragging img {
+cursor: grabbing;
+}
+
 .cm-scroller {
 font-family: "Lilex", monospace;
 line-height: 21px;

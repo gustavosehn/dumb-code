@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/context.css">
 <link rel="stylesheet" href="css/welcome.css">
 <link rel="stylesheet" href="css/light-mode.css">
+<link rel="stylesheet" href="css/dark-blue-mode.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cascadia+Code:ital,wght@0,200..700;1,200..700&family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
@@ -36,7 +37,14 @@
 <button><span>Open Settings</span></button>
 <button><span>Open Settings File</span></button>
 <hr>
+<div class="theme-menu-item">
 <button><span>Select Theme...</span></button>
+<div class="theme-submenu" id="theme-submenu">
+<button data-theme-option="dark"><span>Dark</span></button>
+<button data-theme-option="light"><span>Light</span></button>
+<button data-theme-option="dark-blue"><span>Dark Blue</span></button>
+</div>
+</div>
 <hr>
 <button><span>Quit Dumb Code</span></button>
 </div>
@@ -107,7 +115,12 @@
 <div class="filename" id="filename">
 <span id="filename-label"></span>
 </div>
-<div class="code-editor" id="codeEditor"></div>
+<div class="code-editor" id="codeEditor">
+<div class="media-viewer" id="mediaViewer">
+<img id="mediaImage" alt="">
+<video id="mediaVideo" controls preload="metadata"></video>
+</div>
+</div>
 <div class="welcome-page" id="welcomePage">
 <div class="welcome-section">
 <div class="welcome-section-header">
@@ -142,15 +155,17 @@
 </div>
 <script src="js/scroll.js"></script>
 <script src="js/tabbar.js"></script>
+<script src="js/media-viewer.js"></script>
 <script src="js/filetree.js"></script>
 <script src="js/context.js"></script>
 <script src="js/topbar-menu.js"></script>
 <script>
 function applyThemeMain(theme) {
+    document.body.classList.remove('light-mode', 'dark-blue-mode')
     if (theme === 'light') {
         document.body.classList.add('light-mode')
-    } else {
-        document.body.classList.remove('light-mode')
+    } else if (theme === 'dark-blue') {
+        document.body.classList.add('dark-blue-mode')
     }
 }
 

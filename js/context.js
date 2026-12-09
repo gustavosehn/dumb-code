@@ -29,6 +29,7 @@ function showContext(x, y, node, parent) {
 
 filetree.addEventListener('contextmenu', (e) => {
     e.preventDefault()
+    if (!treeData) return
 
     let targetNode = treeData
     let targetParent = null
@@ -99,90 +100,54 @@ btnTerminal.addEventListener('click', () => {
 btnCut.addEventListener('click', () => {
     treeCtx.style.display = 'none'
     if (!contextTargetNode || contextTargetNode === treeData) return
-    clipboard = { node: contextTargetNode, parent: contextTargetParent, mode: 'cut' }
+    clipboard = { path: contextTargetNode.path, name: contextTargetNode.name, type: contextTargetNode.type, mode: 'cut' }
 })
 
 btnCopy.addEventListener('click', () => {
     treeCtx.style.display = 'none'
     if (!contextTargetNode || contextTargetNode === treeData) return
-    clipboard = { node: contextTargetNode, parent: contextTargetParent, mode: 'copy' }
+    clipboard = { path: contextTargetNode.path, name: contextTargetNode.name, type: contextTargetNode.type, mode: 'copy' }
 })
 
-btnPaste.addEventListener('click', () => {
+btnPaste.addEventListener('click', async () => {
     treeCtx.style.display = 'none'
-    if (!clipboard) return
+    if (!clipboard || !clipboard.path || !window.dumbAPI) return
+
     const dest = contextTargetNode && contextTargetNode.type === "folder" ? contextTargetNode : treeData
+    if (!dest) return
 
-    function cloneNode(node) {
-        if (node.type === "file") return { name: node.name, type: "file" }
-        return { name: node.name, type: "folder", open: false, children: (node.children || []).map(cloneNode) }
-    }
+    const destinationPath = joinPath(dest.path, clipboard.name)
+    if (destinationPath === clipboard.path) return
 
-    function copyFileStoreContents(srcNode, srcBasePath, dstBasePath) {
-        if (srcNode.type === "file") {
-            fileStore[dstBasePath] = fileStore[srcBasePath] || ""
-        } else if (srcNode.children) {
-            srcNode.children.forEach(child => {
-                copyFileStoreContents(child, srcBasePath + "/" + child.name, dstBasePath + "/" + child.name)
-            })
-        }
-    }
-
-    const srcPath = nodePath(clipboard.node)
+    expandedPaths.add(dest.path)
 
     if (clipboard.mode === 'cut') {
-        removeNodeFromTree(clipboard.node, treeData)
-
-        const descendants = clipboard.node.type === "file"
-            ? [srcPath]
-            : getAllDescendantPaths(clipboard.node, srcPath)
-
-        const saved = {}
-        descendants.forEach(p => { saved[p] = fileStore[p] || ""; delete fileStore[p] })
-
-        if (!dest.children) dest.children = []
-        dest.children.push(clipboard.node)
-        dest.open = true
-
-        const newBase = nodePath(clipboard.node)
-        if (clipboard.node.type === "file") {
-            fileStore[newBase] = saved[srcPath] || ""
-        } else {
-            descendants.forEach(p => {
-                const rel = p.slice(srcPath.length)
-                fileStore[newBase + rel] = saved[p]
-            })
+        if (isPathInside(dest.path, clipboard.path)) return
+        const moved = await window.dumbAPI.renamePath(clipboard.path, destinationPath)
+        if (moved) {
+            remapExpandedPaths(clipboard.path, destinationPath)
+            remapTabPaths(clipboard.path, destinationPath)
         }
-
         clipboard = null
     } else {
-        const cloned = cloneNode(clipboard.node)
-        if (!dest.children) dest.children = []
-        dest.children.push(cloned)
-        dest.open = true
-
-        const dstPath = nodePath(cloned)
-        if (cloned.type === "file") {
-            fileStore[dstPath] = fileStore[srcPath] || ""
-        } else {
-            copyFileStoreContents(clipboard.node, srcPath, dstPath)
-        }
+        if (isPathInside(dest.path, clipboard.path)) return
+        await window.dumbAPI.copyPath(clipboard.path, destinationPath)
     }
 
-    rerender()
+    await refreshTree(true)
 })
 
 btnExpand.addEventListener('click', () => {
     treeCtx.style.display = 'none'
     setExpandAll(treeData, true)
-    rerender()
+    renderScannedTree()
 })
 
 btnCollapse.addEventListener('click', () => {
     treeCtx.style.display = 'none'
-    treeData.open = true
-    if (treeData.children) treeData.children.forEach(c => setExpandAll(c, false))
-    rerender()
+    if (treeData) expandedPaths.add(treeData.path)
+    if (treeData && treeData.children) treeData.children.forEach(c => setExpandAll(c, false))
+    renderScannedTree()
 })
 
 btnRename.addEventListener('click', () => {

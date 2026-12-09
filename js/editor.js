@@ -1,4 +1,4 @@
-const { EditorView, basicSetup, EditorState, ViewPlugin, Prec } = window.__CM
+const { EditorView, basicSetup, EditorState, ViewPlugin, Prec, keymap } = window.__CM
 
 let typingTimeout = null
 window.editorFontSize = 14
@@ -39,7 +39,16 @@ const typingListener = EditorView.updateListener.of((update) => {
         }, 500)
 
         if (activeFilePath !== null && typeof fileStore !== "undefined") {
-            fileStore[activeFilePath] = update.state.doc.toString()
+            const content = update.state.doc.toString()
+            fileStore[activeFilePath] = content
+
+            if (typeof activeTab !== "undefined" && activeTab && activeTab.path === activeFilePath && typeof savedContents !== "undefined") {
+                const unsaved = savedContents[activeFilePath] !== content
+                if (activeTab.unsaved !== unsaved) {
+                    activeTab.unsaved = unsaved
+                    if (typeof renderTabs === "function") renderTabs()
+                }
+            }
         }
     }
 })
@@ -101,6 +110,7 @@ class TightSelectionView {
 
     render() {
         this.dom.innerHTML = ""
+        const selectionBackground = document.body.classList.contains('light-mode') ? 'rgba(26,125,232,0.28)' : document.body.classList.contains('dark-blue-mode') ? '#2f4d75' : '#2244aa'
         for (const range of this.view.state.selection.ranges) {
             if (range.empty) continue
             const rects = tightRectsForRange(this.view, range.from, range.to)
@@ -119,7 +129,7 @@ class TightSelectionView {
                 const bottomRight = covers(next, rRight,  rBottom)  ? 0 : R
                 const bottomLeft  = covers(next, r.left,  rBottom)  ? 0 : R
                 const el = document.createElement("div")
-                el.style.cssText = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:#2244aa;border-radius:${topLeft}px ${topRight}px ${bottomRight}px ${bottomLeft}px;`
+                el.style.cssText = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:${selectionBackground};border-radius:${topLeft}px ${topRight}px ${bottomRight}px ${bottomLeft}px;`
                 this.dom.appendChild(el)
             }
         }
@@ -151,42 +161,68 @@ const hideNative = Prec.highest(EditorView.theme({
     },
 }))
 
-const bracketEnter = EditorView.domEventHandlers({
-    keydown(e, view) {
-        if (e.key !== "Enter") return false
+const autoIndent = Prec.highest(keymap.of([{
+    key: "Enter",
+    run(view) {
+        if (typeof activeTab !== "undefined" && activeTab && activeTab.media) return true
+
         const state = view.state
         const sel = state.selection.main
-        if (!sel.empty) return false
-
         const pos = sel.head
         const line = state.doc.lineAt(pos)
-        const lineText = line.text
+        const textBeforeCursor = state.doc.sliceString(line.from, pos)
 
-        const indentMatch = lineText.match(/^(\s*)/)
-        const currentIndent = indentMatch ? indentMatch[1] : ""
+        const indentMatch = textBeforeCursor.match(/^(\s*)/)
+        const indent = indentMatch ? indentMatch[1] : ""
+        const increasedIndent = textBeforeCursor.trimEnd().endsWith("{") ? indent + "\t" : indent
 
-        const charBefore = pos > line.from ? state.doc.sliceString(pos - 1, pos) : ""
-        const charAfter = pos < state.doc.length ? state.doc.sliceString(pos, pos + 1) : ""
+        let dedent = indent
+        if (increasedIndent.endsWith("\t")) dedent = increasedIndent.slice(0, -1)
+        else if (increasedIndent.endsWith("    ")) dedent = increasedIndent.slice(0, -4)
 
-        if (charBefore === "{" && charAfter === "}") {
-            e.preventDefault()
-            const newIndent = currentIndent + "\t"
-            const insert = "\n" + newIndent + "\n" + currentIndent
+        const afterCursor = state.doc.sliceString(pos)
+
+        if (sel.empty && afterCursor.trim().startsWith("}")) {
+            const leadingWhitespace = afterCursor.match(/^\s*/)[0]
+            const insert = "\n" + increasedIndent + "\n" + dedent
             view.dispatch({
-                changes: { from: pos, to: pos, insert },
-                selection: { anchor: pos + newIndent.length + 1 }
+                changes: { from: sel.from, to: pos + leadingWhitespace.length, insert },
+                selection: { anchor: sel.from + 1 + increasedIndent.length }
             })
+        } else {
+            const insert = "\n" + increasedIndent
+            view.dispatch({
+                changes: { from: sel.from, to: sel.to, insert },
+                selection: { anchor: sel.from + insert.length }
+            })
+        }
+
+        return true
+    }
+}]))
+
+const tabKey = EditorView.domEventHandlers({
+    keydown(e, view) {
+        if (e.key !== "Tab" || e.shiftKey) return false
+        if (typeof activeTab !== "undefined" && activeTab && activeTab.media) {
+            e.preventDefault()
             return true
         }
 
-        return false
+        e.preventDefault()
+        const range = view.state.selection.main
+        view.dispatch({
+            changes: { from: range.from, to: range.to, insert: "\t" },
+            selection: { anchor: range.from + 1 }
+        })
+        return true
     }
 })
 
 const view = new EditorView({
     state: EditorState.create({
         doc: "",
-        extensions: [basicSetup, typingListener, tightSelectionPlugin, hideNative, bracketEnter]
+        extensions: [basicSetup, typingListener, tightSelectionPlugin, hideNative, autoIndent, tabKey]
     }),
     parent: document.getElementById("codeEditor")
 })
@@ -224,7 +260,10 @@ window.addEventListener("wheel", (e) => {
 
 window.addEventListener("keydown", (e) => {
     if (!e.ctrlKey) return
-    if (e.key === "=" || e.key === "+") {
+    if (!e.shiftKey && (e.key === "s" || e.key === "S")) {
+        e.preventDefault()
+        if (typeof saveActiveFile === "function") saveActiveFile()
+    } else if (e.key === "=" || e.key === "+") {
         e.preventDefault()
         applyEditorFontSize(editorFontSize + 1)
     } else if (e.key === "-") {
@@ -235,3 +274,67 @@ window.addEventListener("keydown", (e) => {
         applyEditorFontSize(14)
     }
 })
+
+function hasActiveFileTab() {
+    return typeof activeTab !== "undefined" && activeTab && !activeTab.welcome && !activeTab.media && typeof view !== "undefined"
+}
+
+function getEditorSelectionText() {
+    const range = view.state.selection.main
+    return view.state.doc.sliceString(range.from, range.to)
+}
+
+async function writeClipboardText(text) {
+    if (window.dumbAPI && window.dumbAPI.copyText) {
+        await window.dumbAPI.copyText(text)
+    } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text).catch(() => {})
+    }
+}
+
+async function readClipboardText() {
+    if (window.dumbAPI && window.dumbAPI.readClipboardText) {
+        return await window.dumbAPI.readClipboardText()
+    }
+    if (navigator.clipboard) {
+        return await navigator.clipboard.readText().catch(() => "")
+    }
+    return ""
+}
+
+function copyEditorSelection(trimSelection) {
+    if (!hasActiveFileTab()) return
+
+    const text = getEditorSelectionText()
+    const copiedText = trimSelection ? text.trim() : text
+    if (!copiedText) return
+
+    writeClipboardText(copiedText)
+}
+
+function cutEditorSelection() {
+    if (!hasActiveFileTab()) return
+
+    const range = view.state.selection.main
+    const text = view.state.doc.sliceString(range.from, range.to)
+    if (!text) return
+
+    writeClipboardText(text)
+    view.dispatch({
+        changes: { from: range.from, to: range.to, insert: "" },
+        selection: { anchor: range.from }
+    })
+}
+
+async function pasteEditorSelection() {
+    if (!hasActiveFileTab()) return
+
+    const text = await readClipboardText()
+    if (!text) return
+
+    const range = view.state.selection.main
+    view.dispatch({
+        changes: { from: range.from, to: range.to, insert: text },
+        selection: { anchor: range.from + text.length }
+    })
+}

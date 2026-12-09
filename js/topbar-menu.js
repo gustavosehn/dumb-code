@@ -50,6 +50,9 @@ function openMenu(item) {
 }
 
 function closeMenu(item) {
+    const themeSubmenu = document.getElementById('theme-submenu')
+    if (themeSubmenu) themeSubmenu.classList.remove('open')
+
     if (activeDropdown && activeDropdownOrigin === item) {
         activeDropdownOrigin.appendChild(activeDropdown)
         activeDropdown.style.display = 'none'
@@ -93,6 +96,34 @@ menuItems.forEach(item => {
                 document.body.style.zoom = '150%'
             } else if (label === 'Spawn Task') {
                 if (window.dumbAPI) window.dumbAPI.spawnTask()
+            } else if (label === 'New') {
+                createUntitledTab()
+            } else if (label === 'Open File') {
+                openFileFromDialog()
+            } else if (label === 'Open Folder') {
+                openFolderFromDialog()
+            } else if (label === 'Save') {
+                saveProjectFiles()
+            } else if (label === 'Save as...') {
+                saveAsProject()
+            } else if (label === 'Close Project') {
+                closeProject()
+            } else if (label === 'Project Panel') {
+                toggleProjectPanel()
+            } else if (label === 'Cut') {
+                if (typeof cutEditorSelection === 'function') cutEditorSelection()
+            } else if (label === 'Copy') {
+                if (typeof copyEditorSelection === 'function') copyEditorSelection(false)
+            } else if (label === 'Copy and Trim') {
+                if (typeof copyEditorSelection === 'function') copyEditorSelection(true)
+            } else if (label === 'Paste') {
+                if (typeof pasteEditorSelection === 'function') pasteEditorSelection()
+            } else if (label === 'Select Theme...') {
+                const themeSubmenu = document.getElementById('theme-submenu')
+                if (themeSubmenu) themeSubmenu.classList.toggle('open')
+                return
+            } else if (dropBtn.dataset.themeOption) {
+                if (window.dumbAPI) window.dumbAPI.applyTheme(dropBtn.dataset.themeOption)
             }
 
             closeAll()

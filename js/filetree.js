@@ -1,26 +1,19 @@
 const fileStore = {}
 
-const treeData = {
-    name: "root",
-    type: "folder",
-    open: true,
-    children: [
-        {
-            name: "folder",
-            type: "folder",
-            open: false,
-            children: [
-                { name: "Main.c", type: "file" }
-            ]
-        },
-        { name: "File.js", type: "file" }
-    ]
-}
-
-fileStore["File.js"] = ""
-fileStore["folder/Main.c"] = ""
-
 const INDENT = 16
+
+let projectRootPath = null
+let projectPanelVisible = true
+let treeData = null
+let lastTreeJson = ""
+const expandedPaths = new Set()
+
+let clipboard = null
+let contextTargetNode = null
+let contextTargetParent = null
+let renameActive = false
+
+const filetreeEl = document.getElementById("filetree")
 
 function sortChildren(children) {
     return [...children].sort((a, b) => {
@@ -29,54 +22,26 @@ function sortChildren(children) {
     })
 }
 
-function getNodePath(node, root, currentPath) {
-    if (node === root) return currentPath
-    if (root.type === "folder" && root.children) {
-        for (const child of root.children) {
-            const childPath = currentPath ? currentPath + "/" + child.name : child.name
-            if (child === node) return childPath
-            const found = getNodePath(node, child, childPath)
-            if (found !== null) return found
-        }
-    }
-    return null
-}
-
 function nodePath(node) {
-    return getNodePath(node, treeData, "")
+    return node ? node.path : null
 }
 
-function getAllDescendantPaths(node, basePath) {
+function getAllDescendantPaths(node) {
     const paths = []
-    if (node.type === "folder" && node.children) {
-        for (const child of node.children) {
-            const childPath = basePath ? basePath + "/" + child.name : child.name
-            if (child.type === "file") {
-                paths.push(childPath)
-            } else {
-                paths.push(...getAllDescendantPaths(child, childPath))
-            }
-        }
+    if (!node) return paths
+    if (node.type === "file") {
+        paths.push(node.path)
+    } else if (node.children) {
+        node.children.forEach(child => {
+            paths.push(...getAllDescendantPaths(child))
+        })
     }
     return paths
 }
 
-function findParent(node, root, parent) {
-    if (!root.children) return null
-    for (const child of root.children) {
-        if (child === node) return { parent: root, parentEl: parent }
-        const found = findParent(node, child, root)
-        if (found) return found
-    }
-    return null
+function applyFiletreeVisibility() {
+    document.body.classList.toggle('no-filetree', !projectRootPath || !projectPanelVisible)
 }
-
-let clipboard = null
-let contextTargetNode = null
-let contextTargetParent = null
-let renameActive = false
-
-const filetreeEl = document.getElementById("filetree")
 
 function renderTree(container, nodes, depth) {
     sortChildren(nodes).forEach((node) => {
@@ -97,9 +62,10 @@ function renderTree(container, nodes, depth) {
 
         const icon = document.createElement("img")
         icon.className = "tree-icon" + (node.type === "folder" ? " folder" : "")
+        const isOpen = expandedPaths.has(node.path)
 
         if (node.type === "folder") {
-            icon.src = node.open ? "img/folder-open.svg" : "img/folder.svg"
+            icon.src = isOpen ? "img/folder-open.svg" : "img/folder.svg"
         } else {
             icon.src = "img/text-align-start.svg"
         }
@@ -117,23 +83,24 @@ function renderTree(container, nodes, depth) {
         if (node.type === "folder") {
             const childContainer = document.createElement("div")
             childContainer.className = "tree-children"
-            if (!node.open) childContainer.style.display = "none"
+            if (!isOpen) childContainer.style.display = "none"
             container.appendChild(childContainer)
 
             if (node.children) renderTree(childContainer, node.children, depth + 1)
 
             row.addEventListener("click", (e) => {
                 if (renameActive) return
-                node.open = !node.open
-                icon.src = node.open ? "img/folder-open.svg" : "img/folder.svg"
-                childContainer.style.display = node.open ? "block" : "none"
+                const open = !expandedPaths.has(node.path)
+                if (open) expandedPaths.add(node.path)
+                else expandedPaths.delete(node.path)
+                icon.src = open ? "img/folder-open.svg" : "img/folder.svg"
+                childContainer.style.display = open ? "block" : "none"
             })
 
         } else {
             row.addEventListener("click", () => {
                 if (renameActive) return
-                const path = nodePath(node)
-                openFile(node.name, path)
+                openFile(node.name, node.path)
                 document.querySelectorAll(".tree-row").forEach(r => r.classList.remove("active"))
                 row.classList.add("active")
             })
@@ -141,9 +108,123 @@ function renderTree(container, nodes, depth) {
     })
 }
 
-function rerender() {
+function renderScannedTree() {
+    const scrollTop = filetreeEl.scrollTop
     filetreeEl.innerHTML = ""
-    renderTree(filetreeEl, [treeData], 0)
+    if (treeData) renderTree(filetreeEl, [treeData], 0)
+    filetreeEl.scrollTop = scrollTop
+
+    if (typeof activeTab !== "undefined" && activeTab && activeTab.path) {
+        const activeRow = [...filetreeEl.querySelectorAll(".tree-row")].find(r => r._node && r._node.path === activeTab.path)
+        if (activeRow) activeRow.classList.add("active")
+    }
+}
+
+async function refreshTree(force = false) {
+    if (!projectRootPath || !window.dumbAPI) {
+        treeData = null
+        lastTreeJson = ""
+        filetreeEl.innerHTML = ""
+        applyFiletreeVisibility()
+        return
+    }
+
+    const scanned = await window.dumbAPI.scanFolder(projectRootPath)
+    if (!scanned) {
+        treeData = null
+        lastTreeJson = ""
+        filetreeEl.innerHTML = ""
+        return
+    }
+
+    const scannedJson = JSON.stringify(scanned)
+    if (!force && scannedJson === lastTreeJson) return
+    if (renameActive) return
+
+    treeData = scanned
+    lastTreeJson = scannedJson
+    expandedPaths.add(treeData.path)
+    renderScannedTree()
+}
+
+function remapExpandedPaths(oldPath, newPath) {
+    for (const expandedPath of [...expandedPaths]) {
+        if (!isPathInside(expandedPath, oldPath)) continue
+        expandedPaths.delete(expandedPath)
+        expandedPaths.add(newPath + expandedPath.slice(oldPath.length))
+    }
+}
+
+async function openProjectPath(folderPath) {
+    projectRootPath = folderPath
+    expandedPaths.clear()
+    expandedPaths.add(folderPath)
+    projectPanelVisible = true
+    applyFiletreeVisibility()
+
+    if (window.dumbAPI) await window.dumbAPI.setProjectPath(folderPath)
+    await refreshTree(true)
+}
+
+async function openFolderFromDialog() {
+    if (!window.dumbAPI) return
+
+    const folderPath = await window.dumbAPI.openFolderDialog()
+    if (!folderPath) return
+
+    await openProjectPath(folderPath)
+}
+
+async function openFileFromDialog() {
+    if (!window.dumbAPI) return
+
+    const filePath = await window.dumbAPI.openFileDialog()
+    if (!filePath) return
+
+    if (getMediaKind(filePath)) {
+        openFile(basenameOf(filePath), filePath)
+        return
+    }
+
+    const content = await window.dumbAPI.readFile(filePath)
+    openFile(basenameOf(filePath), filePath, content === null ? "" : content)
+}
+
+function closeProject() {
+    projectRootPath = null
+    treeData = null
+    lastTreeJson = ""
+    expandedPaths.clear()
+    filetreeEl.innerHTML = ""
+    applyFiletreeVisibility()
+
+    if (window.dumbAPI) window.dumbAPI.setProjectPath(null)
+}
+
+function toggleProjectPanel() {
+    if (!projectRootPath) return
+    projectPanelVisible = !projectPanelVisible
+    applyFiletreeVisibility()
+}
+
+async function saveAsProject() {
+    if (!window.dumbAPI || !projectRootPath) return
+
+    const destinationPath = await window.dumbAPI.openCreateFolderDialog()
+    if (!destinationPath) return
+    if (isPathInside(destinationPath, projectRootPath)) return
+
+    const copied = await window.dumbAPI.copyFolderContents(projectRootPath, destinationPath)
+    if (!copied) return
+
+    const oldRootPath = projectRootPath
+    remapExpandedPaths(oldRootPath, destinationPath)
+    remapTabPaths(oldRootPath, destinationPath)
+    projectRootPath = destinationPath
+    projectPanelVisible = true
+    applyFiletreeVisibility()
+    await window.dumbAPI.setProjectPath(destinationPath)
+    await refreshTree(true)
 }
 
 function startRename(row, node, label) {
@@ -157,7 +238,7 @@ function startRename(row, node, label) {
     row.querySelector(".tree-row-inner").appendChild(input.wrapper)
     input.focus()
 
-    input.onConfirm = (newName) => {
+    input.onConfirm = async (newName) => {
         renameActive = false
         if (!newName || newName === oldName) {
             label.style.display = ""
@@ -165,28 +246,19 @@ function startRename(row, node, label) {
             return
         }
 
-        const oldPath = nodePath(node)
+        const oldPath = node.path
+        const newPath = joinPath(dirnameOf(oldPath), newName)
+        const renamed = window.dumbAPI ? await window.dumbAPI.renamePath(oldPath, newPath) : false
+        input.wrapper.remove()
 
-        if (node.type === "file") {
-            const content = fileStore[oldPath] || ""
-            delete fileStore[oldPath]
-            node.name = newName
-            const newPath = nodePath(node)
-            fileStore[newPath] = content
-            renameTabIfOpen(oldPath, newName, newPath)
-        } else {
-            const descendants = getAllDescendantPaths(node, oldPath)
-            const savedContents = {}
-            descendants.forEach(p => { savedContents[p] = fileStore[p] || ""; delete fileStore[p] })
-            node.name = newName
-            const newBase = nodePath(node)
-            descendants.forEach(p => {
-                const rel = p.slice(oldPath.length + 1)
-                fileStore[newBase + "/" + rel] = savedContents[p]
-            })
+        if (!renamed) {
+            await refreshTree(true)
+            return
         }
 
-        rerender()
+        remapExpandedPaths(oldPath, newPath)
+        remapTabPaths(oldPath, newPath)
+        await refreshTree(true)
     }
 
     input.onCancel = () => {
@@ -243,7 +315,8 @@ function createInlineInput(initialValue) {
         const inputLeft = (inputRect.left - wrapperRect.left) / zoom
         const inputLeftOffset = (parseFloat(computedStyle.borderLeftWidth) + parseFloat(computedStyle.paddingLeft)) - inp.scrollLeft
 
-        fakeCursor.style.left = (inputLeft + inputLeftOffset + mirrorWidth) + "px"
+        const cursorLeft = Math.round((inputLeft + inputLeftOffset + mirrorWidth) * zoom) / zoom
+        fakeCursor.style.left = cursorLeft + "px"
         fakeCursor.style.top = (inputTop + ((inputHeight - cursorHeight) / 2)) + "px"
         fakeCursor.style.height = cursorHeight + "px"
 
@@ -273,14 +346,14 @@ function createInlineInput(initialValue) {
     return obj
 }
 
-function startNewFile(parentNode) {
-    if (renameActive) return
+async function startNewFile(parentNode) {
+    if (renameActive || !parentNode) return
     renameActive = true
 
-    parentNode.open = true
-    rerender()
+    expandedPaths.add(parentNode.path)
+    await refreshTree(true)
 
-    const parentPath = nodePath(parentNode)
+    const parentPath = parentNode.path
     const childContainer = findChildContainer(parentNode)
     if (!childContainer) { renameActive = false; return }
 
@@ -303,17 +376,15 @@ function startNewFile(parentNode) {
     childContainer.insertBefore(placeholderRow, childContainer.firstChild)
     input.focus()
 
-    input.onConfirm = (name) => {
+    input.onConfirm = async (name) => {
         renameActive = false
         placeholderRow.remove()
         if (!name) return
-        const newNode = { name, type: "file" }
-        if (!parentNode.children) parentNode.children = []
-        parentNode.children.push(newNode)
-        const newPath = parentPath ? parentPath + "/" + name : name
-        fileStore[newPath] = ""
-        rerender()
-        openFile(name, newPath)
+
+        const newPath = joinPath(parentPath, name)
+        const created = window.dumbAPI ? await window.dumbAPI.createFile(newPath) : false
+        await refreshTree(true)
+        if (created) openFile(name, newPath)
     }
 
     input.onCancel = () => {
@@ -322,12 +393,12 @@ function startNewFile(parentNode) {
     }
 }
 
-function startNewFolder(parentNode) {
-    if (renameActive) return
+async function startNewFolder(parentNode) {
+    if (renameActive || !parentNode) return
     renameActive = true
 
-    parentNode.open = true
-    rerender()
+    expandedPaths.add(parentNode.path)
+    await refreshTree(true)
 
     const childContainer = findChildContainer(parentNode)
     if (!childContainer) { renameActive = false; return }
@@ -351,14 +422,14 @@ function startNewFolder(parentNode) {
     childContainer.insertBefore(placeholderRow, childContainer.firstChild)
     input.focus()
 
-    input.onConfirm = (name) => {
+    input.onConfirm = async (name) => {
         renameActive = false
         placeholderRow.remove()
         if (!name) return
-        const newNode = { name, type: "folder", open: false, children: [] }
-        if (!parentNode.children) parentNode.children = []
-        parentNode.children.push(newNode)
-        rerender()
+
+        const newPath = joinPath(parentNode.path, name)
+        if (window.dumbAPI) await window.dumbAPI.createFolder(newPath)
+        await refreshTree(true)
     }
 
     input.onCancel = () => {
@@ -370,53 +441,102 @@ function startNewFolder(parentNode) {
 function findChildContainer(node) {
     const rows = filetreeEl.querySelectorAll(".tree-row")
     for (const row of rows) {
-        if (row._node === node) {
+        if (row._node && row._node.path === node.path) {
             return row.nextElementSibling
         }
     }
     return null
 }
 
-function getNodeDepth(node, root, depth) {
-    root = root || treeData
-    depth = depth || 0
-    if (node === root) return depth
-    if (root.children) {
-        for (const child of root.children) {
-            const found = getNodeDepth(node, child, depth + 1)
-            if (found !== -1) return found
-        }
-    }
-    return -1
+function getNodeDepth(node) {
+    if (!node || !projectRootPath || !node.path || !isPathInside(node.path, projectRootPath)) return 0
+    const relativePath = node.path.slice(projectRootPath.length).split(/[\\/]/).filter(Boolean)
+    return relativePath.length
 }
 
-function deleteNode(node) {
-    const path = nodePath(node)
+async function deleteNode(node) {
+    if (!window.dumbAPI || !node || !node.path) return
 
-    if (node.type === "file") {
-        delete fileStore[path]
-        closeTabByPath(path)
-    } else {
-        const descendants = getAllDescendantPaths(node, path)
-        descendants.forEach(p => { delete fileStore[p]; closeTabByPath(p) })
+    const confirmed = await window.dumbAPI.showDeleteConfirm(node.name, node.type === "folder")
+    if (!confirmed) return
+
+    const deleted = await window.dumbAPI.trashPath(node.path)
+    if (!deleted) return
+
+    const tabsToClose = openTabs.filter(tab => tab.path && isPathInside(tab.path, node.path))
+    tabsToClose.forEach(tab => closeTab(tab))
+
+    Object.keys(fileStore).forEach(path => {
+        if (isPathInside(path, node.path)) delete fileStore[path]
+    })
+    Object.keys(savedContents).forEach(path => {
+        if (isPathInside(path, node.path)) delete savedContents[path]
+    })
+
+    for (const expandedPath of [...expandedPaths]) {
+        if (isPathInside(expandedPath, node.path)) expandedPaths.delete(expandedPath)
     }
 
-    removeNodeFromTree(node, treeData)
-    rerender()
-}
-
-function removeNodeFromTree(node, root) {
-    if (!root.children) return false
-    const idx = root.children.indexOf(node)
-    if (idx !== -1) { root.children.splice(idx, 1); return true }
-    return root.children.some(child => removeNodeFromTree(node, child))
+    await refreshTree(true)
 }
 
 function setExpandAll(node, state) {
-    if (node.type === "folder") {
-        node.open = state
-        if (node.children) node.children.forEach(c => setExpandAll(c, state))
+    if (!node || node.type !== "folder") return
+    if (state) expandedPaths.add(node.path)
+    else expandedPaths.delete(node.path)
+    if (node.children) node.children.forEach(child => setExpandAll(child, state))
+}
+
+async function checkDiskChanges() {
+    if (!window.dumbAPI) return
+
+    if (projectRootPath) await refreshTree()
+
+    for (const tab of [...openTabs]) {
+        if (!tab.path || tab.media || String(tab.path).startsWith('untitled:') || tab.unsaved) continue
+
+        const diskContent = await window.dumbAPI.readFile(tab.path)
+        if (diskContent === null || diskContent === savedContents[tab.path]) continue
+
+        const isActive = tab === activeTab
+        const selectionHead = isActive && typeof view !== "undefined" ? view.state.selection.main.head : 0
+
+        fileStore[tab.path] = diskContent
+        savedContents[tab.path] = diskContent
+
+        if (isActive && typeof view !== "undefined") {
+            view.dispatch({
+                changes: { from: 0, to: view.state.doc.length, insert: diskContent },
+                selection: { anchor: Math.min(selectionHead, diskContent.length) }
+            })
+        }
     }
 }
 
-rerender()
+setInterval(checkDiskChanges, 1000)
+
+async function loadInitialProject() {
+    applyFiletreeVisibility()
+
+    if (!window.dumbAPI) return
+
+    const savedProjectPath = await window.dumbAPI.getProjectPath()
+    if (!savedProjectPath) return
+
+    projectRootPath = savedProjectPath
+    expandedPaths.add(savedProjectPath)
+    projectPanelVisible = true
+    applyFiletreeVisibility()
+    await refreshTree(true)
+}
+
+loadInitialProject()
+
+document.querySelectorAll('.welcome-btn').forEach(button => {
+    button.addEventListener('click', () => {
+        const text = button.textContent.trim()
+        if (text === 'New File') createUntitledTab()
+        else if (text === 'Open File') openFileFromDialog()
+        else if (text === 'Open Folder') openFolderFromDialog()
+    })
+})
