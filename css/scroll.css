@@ -1,0 +1,27 @@
+* {
+scrollbar-width: none;
+-ms-overflow-style: none;
+}
+
+::-webkit-scrollbar {
+display: none;
+}
+
+.scrollbar-track {
+width: 12px;
+background-color: transparent;
+position: fixed;
+right: max(12vw, 180px);
+top: 150px;
+bottom: 0;
+display: none;
+border-left: 1px solid #252b3c;
+}
+
+.scrollbar-thumb {
+width: 12px;
+background-color: rgba(150, 150, 150, 0.5);
+border-radius: 0;
+position: absolute;
+left: 0;
+}

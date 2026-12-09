@@ -1,0 +1,104 @@
+.filetree {
+position: absolute;
+background-color: #1f2127;
+width: 12vw;
+min-width: 180px;
+height: calc(100vh - 94px);
+right: 0;
+top: 37px;
+user-select: none;
+overflow-y: auto;
+overflow-x: hidden;
+border-left: 1px solid #313337;
+border-top: 1px solid #3a3d45;
+}
+
+.tree-row {
+display: flex;
+align-items: center;
+height: 22px;
+padding-right: 8px;
+cursor: pointer;
+position: relative;
+}
+
+.tree-row:hover {
+background-color: rgba(255, 255, 255, 0.05);
+}
+
+.tree-row.active {
+background-color: rgba(255, 255, 255, 0.08);
+}
+
+.tree-row-inner {
+display: flex;
+align-items: center;
+gap: 4px;
+position: relative;
+z-index: 1;
+}
+
+.tree-icon {
+width: 13px;
+height: 13px;
+flex-shrink: 0;
+filter: brightness(0) invert(0.5);
+margin-right: 5px;
+}
+
+.tree-icon.folder {
+filter: brightness(0) invert(0.6);
+}
+
+.tree-label {
+font-family: "IBM Plex Sans", sans-serif;
+font-size: 12px;
+color: #9da5b4;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.tree-root > .tree-label {
+color: #c8ccd4;
+}
+
+.indent-guide {
+position: absolute;
+top: 0;
+bottom: 0;
+width: 1px;
+background-color: #333842;
+}
+
+.tree-inline-input-wrapper {
+display: flex;
+align-items: center;
+flex: 1;
+min-width: 0;
+position: relative;
+}
+
+.tree-inline-input {
+background: #0d1016;
+border: 1px solid transparent;
+border-radius: 2px;
+color: #c8ccd4;
+font-family: "IBM Plex Sans", sans-serif;
+font-size: 12px;
+padding: 0 3px;
+height: 18px;
+width: 100%;
+min-width: 60px;
+outline: none;
+box-sizing: border-box;
+caret-color: transparent;
+}
+
+.tree-inline-input-wrapper .fake-cursor {
+width: 2px;
+}
+
+.tree-row.placeholder {
+height: 24px;
+}

@@ -1,0 +1,39 @@
+.line-numbers {
+position: absolute;
+top: 150px;
+left: 0;
+width: 60px;
+margin-left: -10px;
+height: calc(100vh - 150px);
+background-color: #0d1016;
+color: #222222;
+font-family: "IBM Plex Mono", monospace;
+font-size: 14px;
+line-height: 21px;
+padding: 5px 15px 0px 0px;
+text-align: right;
+user-select: none;
+overflow: hidden;
+box-sizing: border-box;
+z-index: 2;
+}
+
+.line-number {
+font-family: "IBM Plex Mono", monospace;
+display: block;
+line-height: 21px;
+color: #444444;
+}
+
+.line-number.active {
+color: #aaaaaa;
+}
+
+.active-line-overlay {
+position: absolute;
+left: 0;
+width: calc(100% - max(12vw, 180px));
+background: rgba(255, 255, 255, 0.06);
+pointer-events: none;
+z-index: 3;
+}

@@ -1,0 +1,197 @@
+body.light-mode {
+    background: #f5f5f5;
+}
+
+body.light-mode .topbar {
+    background: #e8e8e8;
+    border-bottom-color: #d0d0d0;
+}
+
+body.light-mode .topbar-menu-btn {
+    color: #1a1d23;
+}
+
+body.light-mode .topbar-menu-btn:hover,
+body.light-mode .topbar-menu-btn.active {
+    background: rgba(0,0,0,0.08);
+    color: #000;
+}
+
+body.light-mode .topbar-dropdown {
+    background: #f0f0f0;
+    border-color: #d0d0d0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+body.light-mode .topbar-dropdown button {
+    color: #1a1d23;
+}
+
+body.light-mode .topbar-dropdown button:hover span,
+body.light-mode .topbar-dropdown button:hover .dd-row {
+    background: rgba(0,0,0,0.07);
+}
+
+body.light-mode .topbar-dropdown hr {
+    border-color: #d0d0d0;
+}
+
+body.light-mode .tabbar-wrapper {
+    background: #ebebeb;
+    border-bottom-color: #d0d0d0;
+}
+
+body.light-mode .tab {
+    background: #dcdcdc;
+    color: #555b6a;
+    border-color: #d0d0d0;
+}
+
+body.light-mode .tab.active {
+    background: #f5f5f5;
+    color: #1a1d23;
+    border-color: #d0d0d0;
+}
+
+body.light-mode .tab-close {
+    color: #888;
+}
+
+body.light-mode .tab-close:hover {
+    background: rgba(0,0,0,0.1);
+    color: #333;
+}
+
+body.light-mode .filename {
+    background: #f5f5f5;
+    border-bottom-color: #d0d0d0;
+    color: #555;
+}
+
+body.light-mode .code-editor {
+    background: #ffffff;
+}
+
+body.light-mode .cm-editor {
+    background: #ffffff;
+}
+
+body.light-mode .cm-scroller {
+    background: #ffffff;
+}
+
+body.light-mode .cm-gutters {
+    background: #ffffff !important;
+    border-right-color: #e0e0e0 !important;
+}
+
+body.light-mode .cm-lineNumbers .cm-gutterElement {
+    color: #bbbfc9;
+}
+
+body.light-mode .cm-activeLineGutter {
+    background-color: rgba(0,0,0,0.04) !important;
+    color: #888 !important;
+}
+
+body.light-mode .cm-activeLine {
+    background-color: rgba(0,0,0,0.04) !important;
+}
+
+body.light-mode .cm-content {
+    color: #24292e;
+}
+
+body.light-mode .fake-cursor {
+    background-color: #0969da;
+}
+
+body.light-mode .filetree {
+    background: #ebebeb;
+    border-left-color: #d0d0d0;
+    border-top-color: #d0d0d0;
+}
+
+body.light-mode .tree-row:hover {
+    background: rgba(0,0,0,0.05);
+}
+
+body.light-mode .tree-row.active {
+    background: rgba(0,0,0,0.09);
+}
+
+body.light-mode .tree-label {
+    color: #444a58;
+}
+
+body.light-mode .tree-root {
+    color: #1a1d23;
+}
+
+body.light-mode .indent-guide {
+    background-color: #d0d3db;
+}
+
+body.light-mode .tree-context {
+    background: #f0f0f0;
+    outline-color: #d0d0d0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+body.light-mode .tree-context button {
+    color: #1a1d23;
+}
+
+body.light-mode .tree-context button:hover > span,
+body.light-mode .tree-context button:hover .dd-row {
+    background: rgba(0,0,0,0.07);
+}
+
+body.light-mode .tree-context hr {
+    border-color: #d0d0d0;
+}
+
+body.light-mode .tree-context .dd-shortcut {
+    color: #aaa;
+}
+
+body.light-mode .welcome-page {
+    background: #f5f5f5;
+}
+
+body.light-mode .welcome-section-label {
+    color: #555b6a;
+}
+
+body.light-mode .welcome-section-line {
+    background: #d0d0d0;
+}
+
+body.light-mode .welcome-btn {
+    color: #1a1d23;
+    background: none;
+}
+
+body.light-mode .welcome-btn:hover {
+    background: rgba(0,0,0,0.05);
+}
+
+body.light-mode .scrollbar-track {
+    background: #e8e8e8;
+}
+
+body.light-mode .scrollbar-thumb {
+    background: #bbbfc9;
+}
+
+body.light-mode .active-line-overlay {
+    background: rgba(0,0,0,0.04);
+}
+
+body.light-mode .line-number {
+    color: #bbbfc9;
+}
+
+body.light-mode .line-number.active {
+    color: #888;
+}

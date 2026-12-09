@@ -1,0 +1,20 @@
+{
+    "name": "Dumb Code",
+    "version": "1.0.0",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron .",
+        "build": "electron-builder"
+    },
+    "build": {
+        "appId": "com.dumbcode.app",
+        "win": {
+            "target": "nsis",
+            "icon": "img/icon.ico"
+        }
+    },
+    "devDependencies": {
+        "electron": "^45.5.0",
+        "electron-builder": "^26.18.0"
+    }
+}

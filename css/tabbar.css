@@ -1,0 +1,118 @@
+.tabbar-wrapper {
+position: absolute;
+top: 37px;
+left: 0;
+width: calc(100% - max(12vw, 180px));
+height: 36px;
+border-top: 1px solid #3a3d45;
+z-index: 600;
+border-right: 1px solid #313337;
+}
+
+.tabbar-wrapper::after {
+content: "";
+position: absolute;
+bottom: -1px;
+left: 0;
+width: 100%;
+height: 1px;
+background-color: #3a3d45;
+z-index: 599;
+}
+
+.tab-border-cover {
+position: absolute;
+bottom: -1px;
+height: 1px;
+background-color: #0d1016;
+z-index: 602;
+pointer-events: none;
+}
+
+.tabbar {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-color: #1f2127;
+display: flex;
+align-items: flex-end;
+overflow-x: auto;
+overflow-y: hidden;
+scrollbar-width: none;
+}
+
+.tabbar::-webkit-scrollbar {
+display: none;
+}
+
+.tab {
+display: flex;
+align-items: center;
+height: 100%;
+padding: 0 28px 0 20px;
+background-color: #1f2127;
+border-right: 1px solid #3a3d45;
+border-left: 1px solid #3a3d45;
+cursor: pointer;
+flex-shrink: 0;
+user-select: none;
+position: relative;
+box-sizing: border-box;
+}
+
+.tab.active {
+background-color: #0d1016;
+z-index: 601;
+margin-bottom: -1px;
+height: calc(100% + 1px);
+}
+
+.tab-name {
+font-family: "IBM Plex Sans", sans-serif;
+font-size: 12px;
+color: #7A7A7A;
+}
+
+.tab.active .tab-name {
+color: #c8ccd4;
+}
+
+.tab-dot {
+width: 7px;
+height: 7px;
+border-radius: 50%;
+background-color: #12A8FF;
+flex-shrink: 0;
+position: absolute;
+left: 8px;
+}
+
+.tab-close {
+border: none;
+background: none;
+color: #666;
+font-size: 14px;
+cursor: pointer;
+display: none;
+align-items: center;
+justify-content: center;
+padding: 0;
+line-height: 1;
+flex-shrink: 0;
+position: absolute;
+right: 8px;
+}
+
+.tab:hover .tab-close {
+display: flex;
+}
+
+.tab:hover .tab-dot {
+display: none;
+}
+
+.tab-close:hover {
+color: #c8ccd4;
+}

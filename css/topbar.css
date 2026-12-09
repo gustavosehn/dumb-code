@@ -1,0 +1,56 @@
+.topbar {
+border: none;
+background: none;
+display: flex;
+align-items: center;
+zoom: 0.65;
+width: 100%;
+isolation: isolate;
+-webkit-app-region: drag;
+}
+
+.menu-toggle {
+border: none;
+background: none;
+cursor: pointer;
+display: flex;
+align-items: center;
+padding: 4px 4px;
+border-radius: 4px;
+-webkit-app-region: no-drag;
+}
+
+.menu-toggle:hover {
+background-color: rgba(255, 255, 255, 0.05);
+}
+
+.menu-icon {
+width: 18px;
+height: 18px;
+filter: brightness(0) invert(1);
+}
+
+.topbar-buttons {
+-webkit-app-region: no-drag;
+display: flex;
+align-items: center;
+}
+
+.topbar button {
+border: none;
+user-select: none;
+background: none;
+color: #FFFFFF;
+cursor: pointer;
+padding: 4px 4px;
+}
+
+.topbar-menu-btn > span {
+padding: 4px 4px;
+border-radius: 4px;
+}
+
+.topbar-menu-btn:hover > span {
+background-color: rgba(255, 255, 255, 0.05);
+color: #47A1FF;
+}

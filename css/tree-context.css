@@ -1,0 +1,82 @@
+.tree-context {
+    z-index: 99999;
+    position: fixed;
+    min-width: 260px;
+    border-radius: 6px;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+    background-color: #1f2127;
+    display: none;
+    z-index: 9999;
+    padding: 4px;
+    user-select: none;
+    outline: 1px solid #333333;
+    transform-origin: top left;
+}
+
+.tree-context hr {
+    border: none;
+    border-top: 1px solid #303638;
+    margin: 4px 0;
+}
+
+.tree-context button {
+    font-family: "IBM Plex Sans", sans-serif;
+    color: #D9D9D9;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    padding: 0;
+    font-size: 0.8125rem;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.tree-context button > span {
+    display: flex;
+    align-items: center;
+    padding: 3px 6px;
+    border-radius: 4px;
+    width: 100%;
+    white-space: nowrap;
+}
+
+.tree-context button:hover > span {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.tree-context button .dd-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 6px;
+    border-radius: 4px;
+    width: 100%;
+    white-space: nowrap;
+}
+
+.tree-context button:hover .dd-row {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.tree-context button .dd-label {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.tree-context button .dd-shortcut {
+    color: #666;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 24px;
+}
+
+.tree-context button.tree-btn-delete span {
+    color: #e06c75;
+}
+
+.tree-context button.tree-btn-delete:hover > span {
+    background-color: rgba(224, 108, 117, 0.12);
+}

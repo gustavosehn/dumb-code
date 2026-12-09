@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/filebar.css">
+<link rel="stylesheet" href="css/tabbar.css">
+<link rel="stylesheet" href="css/filetree.css">
+<link rel="stylesheet" href="css/code-editor.css">
+<link rel="stylesheet" href="css/scroll.css">
+<link rel="stylesheet" href="css/topbar.css">
+<link rel="stylesheet" href="css/tree-context.css">
+<link rel="stylesheet" href="css/context.css">
+<link rel="stylesheet" href="css/welcome.css">
+<link rel="stylesheet" href="css/light-mode.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cascadia+Code:ital,wght@0,200..700;1,200..700&family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+<script src="js/cm/codemirror.bundle.js" defer></script>
+<script src="js/editor.js" defer></script>
+<title>Dumb Code</title>
+</head>
+<body>
+<div class="topbar" id="topbar">
+<button id="menu-toggle" class="menu-toggle">
+<img src="img/menu.svg" class="menu-icon">
+</button>
+<div class="topbar-buttons" id="topbar-buttons" style="display:none">
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>Dumb</span></button>
+<div class="topbar-dropdown" id="menu-dumb">
+<button><span>About Dumb</span></button>
+<button><span>Dumb Language</span></button>
+<hr>
+<button><span>Open Settings</span></button>
+<button><span>Open Settings File</span></button>
+<hr>
+<button><span>Select Theme...</span></button>
+<hr>
+<button><span>Quit Dumb Code</span></button>
+</div>
+</div>
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>File</span></button>
+<div class="topbar-dropdown" id="menu-file">
+<button><span>New</span></button>
+<hr>
+<button><span>Open File</span></button>
+<button><span>Open Folder</span></button>
+<hr>
+<button><div class="dd-row"><span class="dd-label">Save</span><span class="dd-shortcut">Ctrl+S</span></div></button>
+<button><div class="dd-row"><span class="dd-label">Save as...</span><span class="dd-shortcut">Ctrl+Shift+S</span></div></button>
+<hr>
+<button><span>Close Project</span></button>
+</div>
+</div>
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>Edit</span></button>
+<div class="topbar-dropdown" id="menu-edit">
+<button><span>Undo</span></button>
+<button><span>Redo</span></button>
+<hr>
+<button><span>Cut</span></button>
+<button><span>Copy</span></button>
+<button><span>Copy and Trim</span></button>
+<button><span>Paste</span></button>
+</div>
+</div>
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>View</span></button>
+<div class="topbar-dropdown" id="menu-view">
+<button><div class="dd-row"><span class="dd-label">Zoom In</span><span class="dd-shortcut">Ctrl+Shift+=</span></div></button>
+<button><div class="dd-row"><span class="dd-label">Zoom Out</span><span class="dd-shortcut">Ctrl+Shift+-</span></div></button>
+<button><span>Reset Zoom</span></button>
+<hr>
+<button><span>Project Panel</span></button>
+<button><span>Terminal Panel</span></button>
+</div>
+</div>
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>Go</span></button>
+<div class="topbar-dropdown" id="menu-go">
+<button><div class="dd-row"><span class="dd-label">Go to File...</span><span class="dd-shortcut">Ctrl+P</span></div></button>
+</div>
+</div>
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>Run</span></button>
+<div class="topbar-dropdown" id="menu-run">
+<button><div class="dd-row"><span class="dd-label">Spawn Task</span><span class="dd-shortcut">Win+R</span></div></button>
+</div>
+</div>
+<div class="topbar-menu-item">
+<button class="topbar-menu-btn"><span>Window</span></button>
+<div class="topbar-dropdown" id="menu-window">
+<button><span>Minimize</span></button>
+<button><span>Close</span></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbar-wrapper">
+<div class="tabbar" id="tabbar"></div>
+<div class="tab-border-cover" id="tab-border-cover"></div>
+</div>
+<div class="filename" id="filename">
+<span id="filename-label"></span>
+</div>
+<div class="code-editor" id="codeEditor"></div>
+<div class="welcome-page" id="welcomePage">
+<div class="welcome-section">
+<div class="welcome-section-header">
+<span class="welcome-section-label">Main</span>
+<div class="welcome-section-line"></div>
+</div>
+<button class="welcome-btn"><img src="img/braces.svg"><span>New File</span></button>
+<button class="welcome-btn"><img src="img/text-align-start.svg"><span>Open File</span></button>
+<button class="welcome-btn"><img src="img/folder-open.svg"><span>Open Folder</span></button>
+</div>
+</div>
+<div class="scrollbar-track">
+<div class="scrollbar-thumb"></div>
+</div>
+<div class="filetree" id="filetree"></div>
+<div class="tree-context">
+<button><span>New File</span></button>
+<button><span>New Folder</span></button>
+<hr>
+<button><span>Reveal in Explorer</span></button>
+<button><span>Open Terminal</span></button>
+<hr>
+<button><div class="dd-row"><span class="dd-label">Cut</span><span class="dd-shortcut">Ctrl+X</span></div></button>
+<button><div class="dd-row"><span class="dd-label">Copy</span><span class="dd-shortcut">Ctrl+C</span></div></button>
+<button><div class="dd-row"><span class="dd-label">Paste</span><span class="dd-shortcut">Ctrl+V</span></div></button>
+<hr>
+<button><span>Expand All</span></button>
+<button><span>Collapse All</span></button>
+<hr>
+<button><span>Rename</span></button>
+<button class="tree-btn-delete"><span>Delete</span></button>
+</div>
+<script src="js/scroll.js"></script>
+<script src="js/tabbar.js"></script>
+<script src="js/filetree.js"></script>
+<script src="js/context.js"></script>
+<script src="js/topbar-menu.js"></script>
+<script>
+function applyThemeMain(theme) {
+    if (theme === 'light') {
+        document.body.classList.add('light-mode')
+    } else {
+        document.body.classList.remove('light-mode')
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.dumbAPI) {
+        window.dumbAPI.onApplyTheme((theme) => {
+            applyThemeMain(theme)
+        })
+    }
+})
+</script>
+<script>
+document.body.style.zoom = "150%" 
+const menuToggle = document.getElementById('menu-toggle')
+const topbarButtons = document.getElementById('topbar-buttons')
+const topbar = document.getElementById('topbar')
+
+menuToggle.addEventListener('click', (e) => {
+    e.stopPropagation()
+    topbarButtons.style.display = 'flex'
+    menuToggle.style.display = 'none'
+})
+
+document.addEventListener('click', (e) => {
+    if (!topbar.contains(e.target)) {
+        topbarButtons.style.display = 'none'
+        menuToggle.style.display = 'flex'
+    }
+})
+</script>
+</body>
+</html>

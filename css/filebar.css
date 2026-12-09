@@ -1,0 +1,21 @@
+.filename {
+position: absolute;
+color: #fff;
+background-color: #0d1016;
+width: calc(100% - max(12vw, 180px));
+height: 4rem;
+top:73px;
+left: 0px;
+resize: none;
+text-indent: 15px;
+line-height: 60px;
+border-bottom: 1px solid #313337;
+border-right: 1px solid #313337;
+z-index: 500;
+}
+
+.filename span {
+font-family: "Lilex", monospace;
+color: #7A7A7A;
+user-select: none;
+}
