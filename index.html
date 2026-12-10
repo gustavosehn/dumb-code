@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/tree-context.css">
 <link rel="stylesheet" href="css/context.css">
 <link rel="stylesheet" href="css/welcome.css">
+<link rel="stylesheet" href="css/terminal-panel.css">
 <link rel="stylesheet" href="css/light-mode.css">
 <link rel="stylesheet" href="css/dark-blue-mode.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -132,6 +133,14 @@
 <button class="welcome-btn"><img src="img/folder-open.svg"><span>Open Folder</span></button>
 </div>
 </div>
+<div class="terminal-panel" id="terminalPanel">
+<div class="tabbar-wrapper terminal-tabbar">
+<div class="tabbar terminal-tabs" id="terminalTabs"></div>
+<div class="tab-border-cover terminal-tab-cover" id="terminalTabCover"></div>
+<button class="terminal-new" id="terminalNewTab">+</button>
+</div>
+<div class="terminal-sessions" id="terminalSessions"></div>
+</div>
 <div class="scrollbar-track">
 <div class="scrollbar-thumb"></div>
 </div>
@@ -157,6 +166,7 @@
 <script src="js/tabbar.js"></script>
 <script src="js/media-viewer.js"></script>
 <script src="js/filetree.js"></script>
+<script src="js/terminal.js"></script>
 <script src="js/context.js"></script>
 <script src="js/topbar-menu.js"></script>
 <script>

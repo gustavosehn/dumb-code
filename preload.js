@@ -22,5 +22,11 @@ contextBridge.exposeInMainWorld('dumbAPI', {
     copyPath: (sourcePath, destinationPath) => ipcRenderer.invoke('copy-path', sourcePath, destinationPath),
     copyFolderContents: (sourcePath, destinationPath) => ipcRenderer.invoke('copy-folder-contents', sourcePath, destinationPath),
     copyText: (text) => ipcRenderer.invoke('clipboard-write', text),
-    readClipboardText: () => ipcRenderer.invoke('clipboard-read')
+    readClipboardText: () => ipcRenderer.invoke('clipboard-read'),
+    createTerminal: (cwd) => ipcRenderer.invoke('create-terminal', cwd),
+    writeTerminal: (id, text) => ipcRenderer.invoke('write-terminal', id, text),
+    interruptTerminal: (id) => ipcRenderer.invoke('interrupt-terminal', id),
+    closeTerminal: (id) => ipcRenderer.invoke('close-terminal', id),
+    onTerminalData: (cb) => ipcRenderer.on('terminal-data', (e, payload) => cb(payload)),
+    onTerminalExit: (cb) => ipcRenderer.on('terminal-exit', (e, id) => cb(id))
 })

@@ -251,3 +251,31 @@ body.dark-blue-mode .scrollbar-track {
 body.dark-blue-mode .scrollbar-thumb {
     background: #46566e;
 }
+
+body.dark-blue-mode .terminal-panel {
+    background: #202734;
+    border-top-color: #39465c;
+}
+
+body.dark-blue-mode .terminal-tabbar {
+    background: #252b38;
+    border-bottom-color: #39465c;
+}
+
+body.dark-blue-mode .terminal-tab {
+    color: #93a5c0;
+    border-right-color: #39465c;
+}
+
+body.dark-blue-mode .terminal-tab.active {
+    background: #202734;
+    color: #e6edf7;
+}
+
+body.dark-blue-mode .terminal-session {
+    background: #202734;
+}
+
+body.dark-blue-mode .terminal-new {
+    color: #93a5c0;
+}

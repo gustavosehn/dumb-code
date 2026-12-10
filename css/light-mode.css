@@ -335,3 +335,34 @@ body.light-mode .tab-name {
 body.light-mode .tab.active .tab-name {
     color: #1a1d23;
 }
+
+body.light-mode .terminal-panel {
+    border-top-color: #d0d0d0;
+}
+
+body.light-mode .terminal-tabbar {
+    background: #ebebeb;
+    border-bottom-color: #d0d0d0;
+}
+
+body.light-mode .terminal-tab {
+    color: #555b6a;
+    border-right-color: #d0d0d0;
+}
+
+body.light-mode .terminal-tab.active {
+    background: #0d1016;
+    color: #e6edf3;
+}
+
+body.light-mode .terminal-tab-cover {
+    background-color: #0d1016;
+}
+
+body.light-mode .terminal-new {
+    color: #555b6a;
+}
+
+body.light-mode .terminal-new:hover {
+    color: #0969da;
+}

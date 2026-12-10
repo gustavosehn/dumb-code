@@ -1,6 +1,7 @@
 {
-    "name": "Dumb Code",
-    "version": "1.0.0",
+    "name": "dumb-code",
+    "productName": "Dumb Code",
+    "version": "0.1.0-alpha",
     "main": "main.js",
     "scripts": {
         "start": "electron .",

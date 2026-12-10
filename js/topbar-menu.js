@@ -110,6 +110,8 @@ menuItems.forEach(item => {
                 closeProject()
             } else if (label === 'Project Panel') {
                 toggleProjectPanel()
+            } else if (label === 'Terminal Panel') {
+                toggleTerminalPanel()
             } else if (label === 'Cut') {
                 if (typeof cutEditorSelection === 'function') cutEditorSelection()
             } else if (label === 'Copy') {

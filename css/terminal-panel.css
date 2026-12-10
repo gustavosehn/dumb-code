@@ -1,0 +1,127 @@
+.terminal-panel {
+position: absolute;
+left: 0;
+bottom: 0;
+width: calc(100% - max(12vw, 180px));
+height: 220px;
+display: none;
+flex-direction: column;
+background: #0d1016;
+border-top: 1px solid #313337;
+z-index: 400;
+}
+
+body.no-filetree .terminal-panel {
+width: 100%;
+}
+
+.terminal-panel.active {
+display: flex;
+}
+
+body.terminal-open .code-editor {
+height: calc((100vh / 1.5) - 370px);
+}
+
+.terminal-tabbar.tabbar-wrapper {
+position: relative;
+top: auto;
+left: auto;
+width: 100%;
+height: 30px;
+flex-shrink: 0;
+border-top: none;
+border-right: none;
+}
+
+.terminal-tabs.tabbar {
+padding-right: 36px;
+}
+
+.terminal-tabbar .tab {
+padding: 0 24px 0 12px;
+}
+
+.terminal-tabbar .tab-name {
+font-size: 11px;
+}
+
+.terminal-new {
+position: absolute;
+right: 0;
+top: 0;
+height: 100%;
+display: flex;
+align-items: center;
+background: none;
+border: none;
+color: #7a7a7a;
+cursor: pointer;
+font-size: 16px;
+line-height: 1;
+padding: 0 10px;
+z-index: 603;
+}
+
+.terminal-new:hover {
+color: #c8ccd4;
+}
+
+.terminal-sessions {
+flex: 1;
+position: relative;
+min-height: 0;
+}
+
+.terminal-session {
+position: absolute;
+inset: 0;
+display: none;
+overflow-y: auto;
+overflow-x: hidden;
+padding: 8px 10px 10px;
+background: #0d1016;
+color: #e6edf3;
+font-family: "IBM Plex Mono", monospace;
+font-size: 12px;
+line-height: 1.45;
+outline: none;
+cursor: text;
+user-select: text;
+}
+
+.terminal-session.active {
+display: block;
+}
+
+.terminal-session::-webkit-scrollbar {
+width: 6px;
+}
+
+.terminal-session::-webkit-scrollbar-track {
+background: transparent;
+}
+
+.terminal-session::-webkit-scrollbar-thumb {
+background: #2e3138;
+border-radius: 3px;
+}
+
+.terminal-session ::selection {
+background: rgba(108,182,255,0.35);
+}
+
+.terminal-grid {
+white-space: pre;
+}
+
+.terminal-line {
+height: 1.45em;
+min-height: 1.45em;
+overflow: hidden;
+}
+
+.terminal-cursor-cell {
+background: #6cb6ff;
+color: #0d1016;
+}
