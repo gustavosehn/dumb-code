@@ -1,5 +1,10 @@
+html {
+overflow: hidden;
+}
+
 body {
 background-color: #292626;
+overflow: hidden;
 }
 
 body {

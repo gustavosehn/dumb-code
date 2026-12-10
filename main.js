@@ -1,5 +1,5 @@
 const { app, BrowserWindow, clipboard, dialog, ipcMain, shell } = require('electron')
-const { execFile, spawn } = require('child_process')
+const { execFile } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -8,6 +8,15 @@ const { pathToFileURL } = require('url')
 let mainWin = null
 let terminalCounter = 0
 const terminals = new Map()
+
+if (!app.requestSingleInstanceLock()) {
+    const secondaryUserDataPath = path.join(os.tmpdir(), 'dumb-code-' + process.pid)
+    fs.mkdirSync(secondaryUserDataPath, { recursive: true })
+    app.setPath('userData', secondaryUserDataPath)
+}
+
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+app.commandLine.appendSwitch('disable-features', 'SkiaGraphiteUsePersistentCache,GpuPersistentCache,SkiaGraphiteDawnUsePersistentCache')
 
 const themeFilePath = path.join(os.homedir(), '.dumb', 'theme.json')
 const projectFilePath = path.join(os.homedir(), '.dumb', 'project.json')
@@ -268,32 +277,7 @@ ipcMain.handle('copy-folder-contents', (e, sourcePath, destinationPath) => {
     }
 })
 
-function getProcessChildPids(parentPid) {
-    return new Promise((resolve) => {
-        execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress'], (error, stdout) => {
-            if (error) {
-                resolve([])
-                return
-            }
-
-            try {
-                const parsed = JSON.parse(stdout || '[]')
-                const processes = Array.isArray(parsed) ? parsed : [parsed]
-                resolve(processes.filter(p => p.ParentProcessId === parentPid).map(p => p.ProcessId))
-            } catch {
-                resolve([])
-            }
-        })
-    })
-}
-
-function killProcessTree(pid) {
-    return new Promise((resolve) => {
-        execFile('taskkill.exe', ['/PID', String(pid), '/T', '/F'], () => resolve())
-    })
-}
-
-ipcMain.handle('create-terminal', (e, cwd) => {
+ipcMain.handle('create-terminal', (e, cwd, cols, rows) => {
     let startPath = os.homedir()
     try {
         if (cwd && fs.statSync(cwd).isDirectory()) startPath = cwd
@@ -304,52 +288,27 @@ ipcMain.handle('create-terminal', (e, cwd) => {
 
     let proc
     try {
-        proc = spawn('cmd.exe', ['/d', '/q'], { cwd: startPath, windowsHide: true, env: process.env })
+        const pty = require('node-pty')
+        proc = pty.spawn('cmd.exe', [], {
+            name: 'xterm-color',
+            cols: cols > 0 ? cols : 80,
+            rows: rows > 0 ? rows : 24,
+            cwd: startPath,
+            env: process.env
+        })
     } catch {
         return null
     }
 
     terminals.set(id, proc)
 
-    const utf8Decoder = new TextDecoder('utf-8')
-    const stderrDecoder = new TextDecoder('utf-8')
-    let pendingBytes = Buffer.alloc(0)
-    let decodedUtf8 = false
-
-    const decodeStdout = (data) => {
-        if (decodedUtf8) return utf8Decoder.decode(data, { stream: true })
-
-        pendingBytes = Buffer.concat([pendingBytes, data])
-        const firstNewline = pendingBytes.indexOf(10)
-        const secondNewline = firstNewline >= 0 ? pendingBytes.indexOf(10, firstNewline + 1) : -1
-        if (secondNewline < 0) return ''
-
-        let text = pendingBytes.subarray(0, secondNewline + 1).toString('latin1')
-        const rest = pendingBytes.subarray(secondNewline + 1)
-        pendingBytes = Buffer.alloc(0)
-        decodedUtf8 = true
-        if (rest.length) text += utf8Decoder.decode(rest, { stream: true })
-        return text
-    }
-
-    proc.stdout.on('data', (data) => {
-        const text = decodeStdout(data)
-        if (text && mainWin && !mainWin.isDestroyed()) {
-            mainWin.webContents.send('terminal-data', { id, text, isError: false })
+    proc.onData((data) => {
+        if (mainWin && !mainWin.isDestroyed()) {
+            mainWin.webContents.send('terminal-data', { id, text: String(data) })
         }
     })
 
-    proc.stderr.on('data', (data) => {
-        const text = stderrDecoder.decode(data, { stream: true })
-        if (text && mainWin && !mainWin.isDestroyed()) {
-            mainWin.webContents.send('terminal-data', { id, text, isError: true })
-        }
-    })
-
-    proc.stdin.write('@echo off\r\n')
-    proc.stdin.write('chcp 65001 >nul\r\n')
-
-    proc.on('exit', () => {
+    proc.onExit(() => {
         terminals.delete(id)
         if (mainWin && !mainWin.isDestroyed()) {
             mainWin.webContents.send('terminal-exit', id)
@@ -361,23 +320,30 @@ ipcMain.handle('create-terminal', (e, cwd) => {
 
 ipcMain.handle('write-terminal', (e, id, text) => {
     const proc = terminals.get(id)
-    if (proc && proc.stdin.writable) proc.stdin.write(text)
+    if (!proc) return
+
+    try {
+        proc.write(text)
+    } catch {}
+})
+
+ipcMain.handle('resize-terminal', (e, id, cols, rows) => {
+    const proc = terminals.get(id)
+    if (!proc || !(cols > 0) || !(rows > 0)) return
+
+    try {
+        proc.resize(cols, rows)
+    } catch {}
 })
 
 ipcMain.handle('close-terminal', (e, id) => {
     const proc = terminals.get(id)
     if (!proc) return
     terminals.delete(id)
-    proc.stdin.end()
-    proc.kill()
-})
 
-ipcMain.handle('interrupt-terminal', async (e, id) => {
-    const proc = terminals.get(id)
-    if (!proc || proc.pid === undefined) return
-
-    const childPids = await getProcessChildPids(proc.pid)
-    for (const childPid of childPids) await killProcessTree(childPid)
+    try {
+        proc.kill()
+    } catch {}
 })
 
 ipcMain.handle('clipboard-write', (e, text) => {

@@ -351,12 +351,16 @@ body.light-mode .terminal-tab {
 }
 
 body.light-mode .terminal-tab.active {
-    background: #0d1016;
-    color: #e6edf3;
+    background: #f5f5f5;
+    color: #1a1d23;
 }
 
 body.light-mode .terminal-tab-cover {
-    background-color: #0d1016;
+    background-color: #f5f5f5;
+}
+
+body.light-mode .terminal-session {
+    background: #f5f5f5;
 }
 
 body.light-mode .terminal-new {
