@@ -4,6 +4,7 @@ const INDENT = 16
 
 let projectRootPath = null
 let projectPanelVisible = true
+let hiddenFilesVisible = true
 let treeData = null
 let lastTreeJson = ""
 const expandedPaths = new Set()
@@ -45,6 +46,8 @@ function applyFiletreeVisibility() {
 
 function renderTree(container, nodes, depth) {
     sortChildren(nodes).forEach((node) => {
+        if (!hiddenFilesVisible && depth > 0 && node.name.startsWith('.')) return
+
         const row = document.createElement("div")
         row.className = "tree-row"
         row.style.paddingLeft = (depth * INDENT + 8) + "px"
@@ -206,6 +209,19 @@ function toggleProjectPanel() {
     projectPanelVisible = !projectPanelVisible
     applyFiletreeVisibility()
 }
+
+function toggleHiddenFiles() {
+    hiddenFilesVisible = !hiddenFilesVisible
+    renderScannedTree()
+}
+
+window.addEventListener('keydown', (e) => {
+    if (!e.ctrlKey || e.shiftKey || e.altKey || (e.key !== 'h' && e.key !== 'H')) return
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return
+
+    e.preventDefault()
+    toggleHiddenFiles()
+})
 
 async function saveAsProject() {
     if (!window.dumbAPI || !projectRootPath) return
