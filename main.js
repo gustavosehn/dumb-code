@@ -76,11 +76,22 @@ function scanNode(currentPath) {
 
     const children = []
     for (const entryName of fs.readdirSync(currentPath)) {
-        const child = scanNode(path.join(currentPath, entryName))
-        if (child) children.push(child)
+        const entryPath = path.join(currentPath, entryName)
+
+        let entryStat
+        try {
+            entryStat = fs.statSync(entryPath)
+        } catch {
+            continue
+        }
+
+        const entryType = entryStat.isDirectory() ? 'folder' : 'file'
+        const child = { name: entryName, type: entryType, path: entryPath }
+        if (entryType === 'folder') child.childrenLoaded = false
+        children.push(child)
     }
 
-    return { name, type: 'folder', path: currentPath, children }
+    return { name, type: 'folder', path: currentPath, children, childrenLoaded: true }
 }
 
 function copyPathAt(sourcePath, destinationPath) {

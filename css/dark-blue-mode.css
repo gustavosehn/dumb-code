@@ -276,6 +276,10 @@ body.dark-blue-mode .terminal-session {
     background: #202734;
 }
 
+body.dark-blue-mode .media-viewer {
+    background: #202734;
+}
+
 body.dark-blue-mode .terminal-new {
     color: #93a5c0;
 }

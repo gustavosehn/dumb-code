@@ -91,11 +91,18 @@ function renderTree(container, nodes, depth) {
 
             if (node.children) renderTree(childContainer, node.children, depth + 1)
 
-            row.addEventListener("click", (e) => {
+            row.addEventListener("click", async (e) => {
                 if (renameActive) return
                 const open = !expandedPaths.has(node.path)
                 if (open) expandedPaths.add(node.path)
                 else expandedPaths.delete(node.path)
+
+                if (open && !node.childrenLoaded) {
+                    await loadFolderNode(node)
+                    renderScannedTree()
+                    return
+                }
+
                 icon.src = open ? "img/folder-open.svg" : "img/folder.svg"
                 childContainer.style.display = open ? "block" : "none"
             })
@@ -132,21 +139,119 @@ async function refreshTree(force = false) {
         return
     }
 
-    const scanned = await window.dumbAPI.scanFolder(projectRootPath)
-    if (!scanned) {
+    const existingByPath = new Map()
+    const collectExisting = (node) => {
+        if (!node) return
+        existingByPath.set(node.path, node)
+        const children = node.children || []
+        children.forEach(collectExisting)
+    }
+    collectExisting(treeData)
+
+    const loadedFolderPaths = [...existingByPath.values()]
+        .filter(node => node.type === 'folder' && node.childrenLoaded)
+        .map(node => node.path)
+    if (loadedFolderPaths.length === 0) loadedFolderPaths.push(projectRootPath)
+
+    const scannedByPath = new Map()
+    await Promise.all(loadedFolderPaths.map(async (folderPath) => {
+        const scanned = await window.dumbAPI.scanFolder(folderPath)
+        if (scanned) scannedByPath.set(folderPath, scanned)
+    }))
+
+    if (!scannedByPath.has(projectRootPath)) {
         treeData = null
         lastTreeJson = ""
         filetreeEl.innerHTML = ""
         return
     }
 
-    const scannedJson = JSON.stringify(scanned)
-    if (!force && scannedJson === lastTreeJson) return
     if (renameActive) return
 
-    treeData = scanned
-    lastTreeJson = scannedJson
+    let mergedRoot = null
+    for (const scanned of scannedByPath.values()) {
+        const target = existingByPath.get(scanned.path) || scanned
+        target.children = (scanned.children || []).map(child => {
+            const existingChild = existingByPath.get(child.path)
+            return existingChild && existingChild.type === child.type ? existingChild : child
+        })
+        target.childrenLoaded = true
+        if (scanned.path === projectRootPath) mergedRoot = target
+    }
+
+    if (!mergedRoot) return
+
+    const mergedJson = JSON.stringify(mergedRoot)
+    if (!force && mergedJson === lastTreeJson) return
+
+    treeData = mergedRoot
+    lastTreeJson = mergedJson
     expandedPaths.add(treeData.path)
+    renderScannedTree()
+}
+
+function findNodeByPath(filePath, node) {
+    const currentNode = node || treeData
+    if (!currentNode) return null
+    if (currentNode.path === filePath) return currentNode
+
+    const children = currentNode.children || []
+    for (const child of children) {
+        const found = findNodeByPath(filePath, child)
+        if (found) return found
+    }
+
+    return null
+}
+
+async function loadFolderNode(node) {
+    if (!node || node.type !== 'folder') return node
+
+    const target = findNodeByPath(node.path) || node
+    if (target.childrenLoaded) return target
+
+    const scanned = window.dumbAPI ? await window.dumbAPI.scanFolder(target.path) : null
+    if (scanned) {
+        target.children = scanned.children
+        target.childrenLoaded = true
+    }
+
+    return target
+}
+
+async function expandAllFolders(node) {
+    if (!node || node.type !== 'folder') return
+
+    expandedPaths.add(node.path)
+    await loadFolderNode(node)
+
+    const children = node.children || []
+    for (const child of children) await expandAllFolders(child)
+}
+
+function remapNodePathPrefix(node, oldPath, newPath) {
+    if (!node) return
+
+    node.path = newPath + node.path.slice(oldPath.length)
+    const children = node.children || []
+    children.forEach(child => remapNodePathPrefix(child, oldPath, newPath))
+}
+
+async function loadExpandedFolders() {
+    for (let pass = 0; pass < expandedPaths.size; pass++) {
+        let loadedAny = false
+
+        for (const expandedPath of expandedPaths) {
+            const expandedNode = findNodeByPath(expandedPath)
+            if (expandedNode && !expandedNode.childrenLoaded) {
+                await loadFolderNode(expandedNode)
+                loadedAny = true
+            }
+        }
+
+        if (!loadedAny) break
+    }
+
     renderScannedTree()
 }
 
@@ -240,7 +345,10 @@ async function saveAsProject() {
     projectPanelVisible = true
     applyFiletreeVisibility()
     await window.dumbAPI.setProjectPath(destinationPath)
+    treeData = null
+    lastTreeJson = ""
     await refreshTree(true)
+    await loadExpandedFolders()
 }
 
 function startRename(row, node, label) {
@@ -272,6 +380,7 @@ function startRename(row, node, label) {
             return
         }
 
+        remapNodePathPrefix(node, oldPath, newPath)
         remapExpandedPaths(oldPath, newPath)
         remapTabPaths(oldPath, newPath)
         await refreshTree(true)
@@ -367,6 +476,7 @@ async function startNewFile(parentNode) {
     renameActive = true
 
     expandedPaths.add(parentNode.path)
+    await loadFolderNode(parentNode)
     await refreshTree(true)
 
     const parentPath = parentNode.path
@@ -414,6 +524,7 @@ async function startNewFolder(parentNode) {
     renameActive = true
 
     expandedPaths.add(parentNode.path)
+    await loadFolderNode(parentNode)
     await refreshTree(true)
 
     const childContainer = findChildContainer(parentNode)

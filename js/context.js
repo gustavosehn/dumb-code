@@ -123,8 +123,10 @@ btnPaste.addEventListener('click', async () => {
 
     if (clipboard.mode === 'cut') {
         if (isPathInside(dest.path, clipboard.path)) return
+        const movedNode = findNodeByPath(clipboard.path)
         const moved = await window.dumbAPI.renamePath(clipboard.path, destinationPath)
         if (moved) {
+            remapNodePathPrefix(movedNode, clipboard.path, destinationPath)
             remapExpandedPaths(clipboard.path, destinationPath)
             remapTabPaths(clipboard.path, destinationPath)
         }
@@ -137,9 +139,9 @@ btnPaste.addEventListener('click', async () => {
     await refreshTree(true)
 })
 
-btnExpand.addEventListener('click', () => {
+btnExpand.addEventListener('click', async () => {
     treeCtx.style.display = 'none'
-    setExpandAll(treeData, true)
+    await expandAllFolders(treeData)
     renderScannedTree()
 })
 

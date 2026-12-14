@@ -15,7 +15,8 @@
         },
         "asarUnpack": [
             "node_modules/node-pty/**/*"
-        ]
+        ],
+        "npmRebuild": false
     },
     "devDependencies": {
         "electron": "^45.5.0",

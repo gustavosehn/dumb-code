@@ -1,0 +1,47 @@
+.dumb-token.dumb-keyword {
+color: #ffb86c;
+}
+
+.dumb-token.dumb-type {
+color: #36B4F7;
+}
+
+.dumb-token.dumb-string {
+color: #98FF3D;
+}
+
+.dumb-token.dumb-register {
+color: #98FF3D;
+}
+
+.dumb-token.dumb-module {
+color: #98FF3D;
+}
+
+.dumb-token.dumb-comment {
+color: #596273;
+}
+
+.dumb-token.dumb-number {
+color: #ce93d8;
+}
+
+.dumb-token.dumb-function {
+color: #f5a83f;
+}
+
+.dumb-token.dumb-variable {
+color: #e6edf3;
+}
+
+.dumb-token.dumb-preprocessor {
+color: #ffb86c;
+}
+
+.dumb-token.dumb-constant {
+color: #5eead4;
+}
+
+.dumb-token.dumb-decorator {
+color: #ffb86c;
+}

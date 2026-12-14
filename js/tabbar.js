@@ -220,6 +220,7 @@ function closeTab(tab) {
 function setActiveTab(tab) {
     activeTab = tab
     filenameLabel.textContent = tab && !tab.welcome ? tab.name : ""
+    if (typeof invalidateDumbBreadcrumb === "function") invalidateDumbBreadcrumb()
 
     if (!tab) {
         if (typeof hideMediaViewer === "function") hideMediaViewer()
@@ -241,11 +242,13 @@ function setActiveTab(tab) {
         welcomePage.classList.remove("active")
 
         if (tab.media) {
+            if (typeof view !== "undefined" && view.dom) view.dom.style.display = "none"
             if (typeof showMediaTab === "function") showMediaTab(tab)
         } else {
             if (typeof hideMediaViewer === "function") hideMediaViewer()
 
             if (typeof view !== "undefined" && typeof fileStore !== "undefined" && tab.path) {
+                view.dom.style.display = ""
                 activeFilePath = tab.path
                 const content = fileStore[tab.path] || ""
                 view.dispatch({

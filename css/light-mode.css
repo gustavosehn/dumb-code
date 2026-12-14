@@ -363,10 +363,59 @@ body.light-mode .terminal-session {
     background: #f5f5f5;
 }
 
+body.light-mode .media-viewer {
+    background: #ffffff;
+}
+
 body.light-mode .terminal-new {
     color: #555b6a;
 }
 
 body.light-mode .terminal-new:hover {
     color: #0969da;
+}
+
+body.light-mode .dumb-token.dumb-keyword {
+    color: #b35900;
+}
+
+body.light-mode .dumb-token.dumb-type {
+    color: #1565c0;
+}
+
+body.light-mode .dumb-token.dumb-string {
+    color: #2e7d32;
+}
+
+body.light-mode .dumb-token.dumb-register {
+    color: #2e7d32;
+}
+
+body.light-mode .dumb-token.dumb-preprocessor,
+body.light-mode .dumb-token.dumb-decorator {
+    color: #b35900;
+}
+
+body.light-mode .dumb-token.dumb-number {
+    color: #8e44ad;
+}
+
+body.light-mode .dumb-token.dumb-module {
+    color: #2e7d32;
+}
+
+body.light-mode .dumb-token.dumb-function {
+    color: #c46a00;
+}
+
+body.light-mode .dumb-token.dumb-variable {
+    color: #24292f;
+}
+
+body.light-mode .dumb-token.dumb-comment {
+    color: #8a8f98;
+}
+
+body.light-mode .dumb-token.dumb-constant {
+    color: #00796b;
 }

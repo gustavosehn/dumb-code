@@ -25,6 +25,7 @@ function updateCursor() {
         fakeCursor.style.top = ((coords.top - rect.top) / zoom) + "px"
     }
     fakeCursor.style.height = getLineHeight() + "px"
+    if (typeof updateDumbBreadcrumb === "function") updateDumbBreadcrumb()
     requestAnimationFrame(updateCursor)
 }
 
@@ -222,7 +223,7 @@ const tabKey = EditorView.domEventHandlers({
 const view = new EditorView({
     state: EditorState.create({
         doc: "",
-        extensions: [basicSetup, typingListener, tightSelectionPlugin, hideNative, autoIndent, tabKey]
+        extensions: [basicSetup, typingListener, tightSelectionPlugin, hideNative, autoIndent, tabKey, dumbLanguagePlugin]
     }),
     parent: document.getElementById("codeEditor")
 })
