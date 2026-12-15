@@ -220,7 +220,7 @@ function closeTab(tab) {
 function setActiveTab(tab) {
     activeTab = tab
     filenameLabel.textContent = tab && !tab.welcome ? tab.name : ""
-    if (typeof invalidateDumbBreadcrumb === "function") invalidateDumbBreadcrumb()
+    if (typeof invalidateSyntaxBreadcrumb === "function") invalidateSyntaxBreadcrumb()
 
     if (!tab) {
         if (typeof hideMediaViewer === "function") hideMediaViewer()

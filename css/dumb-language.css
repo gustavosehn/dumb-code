@@ -45,3 +45,11 @@ color: #5eead4;
 .dumb-token.dumb-decorator {
 color: #ffb86c;
 }
+
+body .tree-icon.tree-lang-image,
+body.light-mode .tree-icon.tree-lang-image,
+body.dark-blue-mode .tree-icon.tree-lang-image {
+filter: none;
+border-radius: 3px;
+object-fit: contain;
+}

@@ -27,6 +27,43 @@ function nodePath(node) {
     return node ? node.path : null
 }
 
+function languageForTreePath(filePath) {
+    if (!window.DumbSyntax || typeof window.DumbSyntax.languageForPath !== "function") return null
+    return window.DumbSyntax.languageForPath(filePath)
+}
+
+function createTreeIconElement(language) {
+    if (language && language.icon && language.icon.image) {
+        const icon = document.createElement("img")
+        icon.className = "tree-icon tree-lang-image"
+        icon.src = language.icon.image
+        return icon
+    }
+
+    if (language && language.icon && language.icon.glyph) {
+        const icon = document.createElement("span")
+        icon.className = "tree-icon tree-lang-glyph"
+        icon.textContent = language.icon.glyph
+        return icon
+    }
+
+    const icon = document.createElement("img")
+    icon.className = "tree-icon"
+    icon.src = "img/text-align-start.svg"
+    return icon
+}
+
+function createTreeIconForNode(node) {
+    if (node.type === "folder") {
+        const icon = document.createElement("img")
+        icon.className = "tree-icon folder"
+        icon.src = expandedPaths.has(node.path) ? "img/folder-open.svg" : "img/folder.svg"
+        return icon
+    }
+
+    return createTreeIconElement(languageForTreePath(node.path))
+}
+
 function getAllDescendantPaths(node) {
     const paths = []
     if (!node) return paths
@@ -63,15 +100,8 @@ function renderTree(container, nodes, depth) {
         const inner = document.createElement("div")
         inner.className = "tree-row-inner"
 
-        const icon = document.createElement("img")
-        icon.className = "tree-icon" + (node.type === "folder" ? " folder" : "")
         const isOpen = expandedPaths.has(node.path)
-
-        if (node.type === "folder") {
-            icon.src = isOpen ? "img/folder-open.svg" : "img/folder.svg"
-        } else {
-            icon.src = "img/text-align-start.svg"
-        }
+        const icon = createTreeIconForNode(node)
 
         const label = document.createElement("span")
         label.className = "tree-label"
@@ -356,7 +386,13 @@ function startRename(row, node, label) {
     renameActive = true
 
     const oldName = node.name
-    const input = createInlineInput(oldName)
+    let iconEl = row.querySelector(".tree-row-inner .tree-icon")
+    const input = createInlineInput(oldName, (value) => {
+        if (node.type === "folder" || !iconEl) return
+        const nextIcon = createTreeIconElement(languageForTreePath(value.trim()))
+        iconEl.replaceWith(nextIcon)
+        iconEl = nextIcon
+    })
 
     label.style.display = "none"
     row.querySelector(".tree-row-inner").appendChild(input.wrapper)
@@ -393,7 +429,7 @@ function startRename(row, node, label) {
     }
 }
 
-function createInlineInput(initialValue) {
+function createInlineInput(initialValue, onInput) {
     const wrapper = document.createElement("div")
     wrapper.className = "tree-inline-input-wrapper"
 
@@ -462,6 +498,10 @@ function createInlineInput(initialValue) {
         }
     })
 
+    inp.addEventListener("input", () => {
+        if (typeof onInput === "function") onInput(inp.value)
+    })
+
     inp.addEventListener("blur", () => {
         setTimeout(() => {
             if (renameActive) obj.onCancel && obj.onCancel()
@@ -491,11 +531,13 @@ async function startNewFile(parentNode) {
     const inner = document.createElement("div")
     inner.className = "tree-row-inner"
 
-    const icon = document.createElement("img")
-    icon.className = "tree-icon"
-    icon.src = "img/text-align-start.svg"
+    let icon = createTreeIconElement(null)
 
-    const input = createInlineInput("")
+    const input = createInlineInput("", (value) => {
+        const nextIcon = createTreeIconElement(languageForTreePath(value.trim()))
+        icon.replaceWith(nextIcon)
+        icon = nextIcon
+    })
     inner.appendChild(icon)
     inner.appendChild(input.wrapper)
     placeholderRow.appendChild(inner)
@@ -656,6 +698,10 @@ async function loadInitialProject() {
     applyFiletreeVisibility()
     await refreshTree(true)
 }
+
+window.addEventListener('dumb-language-registered', () => {
+    if (!renameActive && treeData) renderScannedTree()
+})
 
 loadInitialProject()
 

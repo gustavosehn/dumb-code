@@ -249,12 +249,16 @@ body.light-mode .tree-icon {
     filter: brightness(0) invert(0.3);
 }
 
+body.light-mode .tree-icon.tree-lang-glyph {
+    color: #4d4d4d;
+}
+
 body.light-mode .tree-icon.folder {
     filter: brightness(0) invert(0.4);
 }
 
 body.light-mode .tree-inline-input {
-    background: #ffffff;
+    background: transparent;
     color: #1a1d23;
 }
 

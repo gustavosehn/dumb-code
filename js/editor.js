@@ -25,7 +25,7 @@ function updateCursor() {
         fakeCursor.style.top = ((coords.top - rect.top) / zoom) + "px"
     }
     fakeCursor.style.height = getLineHeight() + "px"
-    if (typeof updateDumbBreadcrumb === "function") updateDumbBreadcrumb()
+    if (typeof updateSyntaxBreadcrumb === "function") updateSyntaxBreadcrumb()
     requestAnimationFrame(updateCursor)
 }
 
@@ -162,46 +162,6 @@ const hideNative = Prec.highest(EditorView.theme({
     },
 }))
 
-const autoIndent = Prec.highest(keymap.of([{
-    key: "Enter",
-    run(view) {
-        if (typeof activeTab !== "undefined" && activeTab && activeTab.media) return true
-
-        const state = view.state
-        const sel = state.selection.main
-        const pos = sel.head
-        const line = state.doc.lineAt(pos)
-        const textBeforeCursor = state.doc.sliceString(line.from, pos)
-
-        const indentMatch = textBeforeCursor.match(/^(\s*)/)
-        const indent = indentMatch ? indentMatch[1] : ""
-        const increasedIndent = textBeforeCursor.trimEnd().endsWith("{") ? indent + "\t" : indent
-
-        let dedent = indent
-        if (increasedIndent.endsWith("\t")) dedent = increasedIndent.slice(0, -1)
-        else if (increasedIndent.endsWith("    ")) dedent = increasedIndent.slice(0, -4)
-
-        const afterCursor = state.doc.sliceString(pos)
-
-        if (sel.empty && afterCursor.trim().startsWith("}")) {
-            const leadingWhitespace = afterCursor.match(/^\s*/)[0]
-            const insert = "\n" + increasedIndent + "\n" + dedent
-            view.dispatch({
-                changes: { from: sel.from, to: pos + leadingWhitespace.length, insert },
-                selection: { anchor: sel.from + 1 + increasedIndent.length }
-            })
-        } else {
-            const insert = "\n" + increasedIndent
-            view.dispatch({
-                changes: { from: sel.from, to: sel.to, insert },
-                selection: { anchor: sel.from + insert.length }
-            })
-        }
-
-        return true
-    }
-}]))
-
 const tabKey = EditorView.domEventHandlers({
     keydown(e, view) {
         if (e.key !== "Tab" || e.shiftKey) return false
@@ -212,9 +172,10 @@ const tabKey = EditorView.domEventHandlers({
 
         e.preventDefault()
         const range = view.state.selection.main
+        const indentUnit = typeof DumbSyntax !== "undefined" && DumbSyntax.activeIndentConfig ? DumbSyntax.activeIndentConfig().unit || "\t" : "\t"
         view.dispatch({
-            changes: { from: range.from, to: range.to, insert: "\t" },
-            selection: { anchor: range.from + 1 }
+            changes: { from: range.from, to: range.to, insert: indentUnit },
+            selection: { anchor: range.from + indentUnit.length }
         })
         return true
     }
@@ -223,7 +184,7 @@ const tabKey = EditorView.domEventHandlers({
 const view = new EditorView({
     state: EditorState.create({
         doc: "",
-        extensions: [basicSetup, typingListener, tightSelectionPlugin, hideNative, autoIndent, tabKey, dumbLanguagePlugin]
+        extensions: [basicSetup, typingListener, tightSelectionPlugin, hideNative, syntaxAutoIndent, tabKey, syntaxPlugin, syntaxErrorHover, syntaxCompletionListener, syntaxCompletionKeys, syntaxCompletionBlur]
     }),
     parent: document.getElementById("codeEditor")
 })

@@ -1,3 +1,9 @@
+@font-face {
+font-family: "Nerd Symbols";
+src: url('../fonts/NerdSymbols.ttf') format('truetype');
+font-weight: 400;
+}
+
 .filetree {
 position: absolute;
 background-color: #1f2127;
@@ -65,6 +71,17 @@ margin-right: 5px;
 filter: brightness(0) invert(0.6);
 }
 
+.tree-icon.tree-lang-glyph {
+display: flex;
+align-items: center;
+justify-content: center;
+font-family: "Nerd Symbols", monospace;
+font-size: 13px;
+line-height: 13px;
+color: #808080;
+filter: none;
+}
+
 .tree-label {
 font-family: "IBM Plex Sans", sans-serif;
 font-size: 12px;
@@ -95,9 +112,9 @@ position: relative;
 }
 
 .tree-inline-input {
-background: #0d1016;
-border: 1px solid transparent;
-border-radius: 2px;
+background: transparent;
+border: none;
+border-radius: 0;
 color: #c8ccd4;
 font-family: "IBM Plex Sans", sans-serif;
 font-size: 12px;
@@ -105,7 +122,8 @@ padding: 0 3px;
 height: 18px;
 width: 100%;
 min-width: 60px;
-outline: none;
+outline: 1px solid #12a8ff;
+outline-offset: -1px;
 box-sizing: border-box;
 caret-color: transparent;
 }

@@ -189,12 +189,16 @@ body.dark-blue-mode .tree-icon {
     filter: brightness(0) invert(0.55);
 }
 
+body.dark-blue-mode .tree-icon.tree-lang-glyph {
+    color: #8c8c8c;
+}
+
 body.dark-blue-mode .tree-icon.folder {
     filter: brightness(0) invert(0.65);
 }
 
 body.dark-blue-mode .tree-inline-input {
-    background: #1b212f;
+    background: transparent;
     color: #d9e0ea;
 }
 

@@ -160,3 +160,106 @@ background-color: #2244aa !important;
 0%, 100% { opacity: 1; }
 50% { opacity: 0; }
 }
+
+.syntax-error {
+text-decoration: underline wavy #ff5252;
+text-decoration-skip-ink: none;
+text-underline-offset: 3px;
+}
+
+body .cm-tooltip:has(.syntax-error-tooltip) {
+background: transparent !important;
+border: none !important;
+box-shadow: none !important;
+z-index: 600 !important;
+}
+
+body .syntax-error-tooltip {
+background-color: #6e2020 !important;
+color: #ffffff !important;
+border: 1px solid #7e2828 !important;
+border-radius: 8px;
+padding: 6px 10px;
+font-family: "IBM Plex Sans", sans-serif !important;
+font-size: 12px;
+line-height: 1.35;
+max-width: 320px;
+white-space: normal;
+pointer-events: none;
+}
+
+.syntax-completions {
+position: absolute;
+z-index: 60;
+min-width: 180px;
+max-width: 320px;
+max-height: 220px;
+overflow-y: auto;
+background-color: #121212;
+border-radius: 6px;
+box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+padding: 4px;
+font-family: "Lilex", monospace;
+font-size: 13px;
+user-select: none;
+outline: 1px solid #333333;
+display: none;
+}
+
+.syntax-completion-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 16px;
+padding: 3px 6px;
+border-radius: 4px;
+white-space: nowrap;
+color: #d9d9d9;
+cursor: pointer;
+}
+
+.syntax-completion-item.active {
+background-color: rgba(255, 255, 255, 0.08);
+}
+
+.syntax-completion-detail {
+color: #666666;
+white-space: nowrap;
+flex-shrink: 0;
+}
+
+body.light-mode .syntax-completions {
+background-color: #d9d9d9;
+outline-color: #d0d0d0;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+body.light-mode .syntax-completion-item {
+color: #1a1d23;
+}
+
+body.light-mode .syntax-completion-item.active {
+background-color: rgba(0, 0, 0, 0.07);
+}
+
+body.light-mode .syntax-completion-detail {
+color: #888888;
+}
+
+body.dark-blue-mode .syntax-completions {
+background-color: #1a1a1a;
+outline-color: #39465c;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+body.dark-blue-mode .syntax-completion-item {
+color: #d9e0ea;
+}
+
+body.dark-blue-mode .syntax-completion-item.active {
+background-color: rgba(115, 184, 234, 0.14);
+}
+
+body.dark-blue-mode .syntax-completion-detail {
+color: #5f7086;
+}
