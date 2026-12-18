@@ -132,6 +132,13 @@ function findPythonFunctionAtCaret(doc, pos) {
     return null
 }
 
+const pythonBuiltins = new Set([
+    'print', 'input', 'len', 'range', 'str', 'int', 'float', 'bool', 'list', 'dict', 'set', 'tuple',
+    'type', 'isinstance', 'open', 'repr', 'enumerate', 'zip', 'map', 'filter', 'sum', 'min', 'max',
+    'abs', 'sorted', 'reversed', 'super', 'object', 'Exception', 'ValueError', 'TypeError',
+    'RuntimeError', 'KeyError', 'IndexError', 'AttributeError', 'ImportError', 'OSError', 'FileNotFoundError'
+])
+
 function findPythonErrors(doc, helpers) {
     const lines = helpers.lines()
     const errors = DumbSyntax.checkBrackets(lines)
@@ -171,6 +178,68 @@ function findPythonErrors(doc, helpers) {
     }
     errors.push(...DumbSyntax.checkCalls(lines.map(line => line.masked).join('\n'), signatures, lines.map(line => line.text).join('\n'), { languageId: 'python' }))
 
+    const knownPythonNames = new Set(pythonBuiltins)
+    for (const text of maskedTexts) {
+        for (const match of text.matchAll(/^\s*(?:async\s+)?(?:def|class)\s+(\w+)/gm)) knownPythonNames.add(match[1])
+        for (const match of text.matchAll(/^\s*import\s+(.+)$/gm)) {
+            for (const part of match[1].split(',')) {
+                const segments = part.trim().split(/\s+as\s+/)
+                const alias = segments[segments.length - 1].trim().split('.')[0]
+                if (alias) knownPythonNames.add(alias)
+            }
+        }
+        for (const match of text.matchAll(/^\s*from\s+[\w.]+\s+import\s+([^\n]+)$/gm)) {
+            for (const part of match[1].replace(/[()\\]/g, '').split(',')) {
+                const segments = part.trim().split(/\s+as\s+/)
+                const alias = segments[segments.length - 1].trim()
+                if (alias && alias !== '*') knownPythonNames.add(alias)
+            }
+        }
+        for (const match of text.matchAll(/^\s*(?:async\s+)?def\s+\w+\s*\(([^)]*)\)/gm)) {
+            for (const param of match[1].split(',')) {
+                const wordMatch = param.trim().match(/^[A-Za-z_]\w*/)
+                if (wordMatch) knownPythonNames.add(wordMatch[0])
+            }
+        }
+        for (const lineText of text.split('\n')) {
+            const assignMatch = lineText.match(/^\s*([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*=(?!=)/)
+            if (assignMatch) {
+                for (const name of assignMatch[1].split(',')) knownPythonNames.add(name.trim())
+            }
+            const annotationMatch = lineText.match(/^\s*([A-Za-z_]\w*)\s*:/)
+            if (annotationMatch) knownPythonNames.add(annotationMatch[1])
+            const forMatch = lineText.match(/\bfor\s+([A-Za-z_][\w\s,]*?)\s+in\b/)
+            if (forMatch) {
+                for (const name of forMatch[1].match(/[A-Za-z_]\w*/g) || []) knownPythonNames.add(name)
+            }
+            for (const match of lineText.matchAll(/\bas\s+([A-Za-z_]\w*)/g)) knownPythonNames.add(match[1])
+            for (const match of lineText.matchAll(/\blambda\s+([^:]*):/g)) {
+                for (const param of match[1].split(',')) {
+                    const wordMatch = param.trim().match(/^(?:\*\*)?([A-Za-z_]\w*)/)
+                    if (wordMatch) knownPythonNames.add(wordMatch[1])
+                }
+            }
+        }
+    }
+
+    for (const lineInfo of lines) {
+        for (const token of lineInfo.tokens) {
+            if (token.type !== 'function') continue
+            if (lineInfo.masked[token.start - 1] === '.') continue
+
+            const word = lineInfo.text.slice(token.start, token.end)
+            if (knownPythonNames.has(word)) continue
+
+            const suggestion = DumbSyntax.closestMatch(word, [...knownPythonNames])
+            errors.push({
+                from: lineInfo.from + token.start,
+                to: lineInfo.from + token.end,
+                message: "Call to undeclared function '" + word + "'" +
+                    (suggestion ? ". Did you mean '" + suggestion + "'?" : '')
+            })
+        }
+    }
+
     return errors
 }
 
@@ -182,14 +251,40 @@ DumbSyntax.registerLanguage({
     tokenize: tokenizePythonLine,
     breadcrumb: findPythonFunctionAtCaret,
     diagnostics: findPythonErrors,
-    completions: [
-        'print', 'input', 'len', 'range', 'str', 'int', 'float', 'bool', 'list', 'dict', 'set', 'tuple',
-        'type', 'isinstance', 'open', 'repr', 'enumerate', 'zip', 'map', 'filter', 'sum', 'min', 'max',
-        'abs', 'sorted', 'reversed', 'def', 'class', 'if', 'elif', 'else', 'for', 'while', 'return',
-        'import', 'from', 'try', 'except', 'finally', 'with', 'True', 'False', 'None'
-    ],
+    completions: (doc, pos, prefix, helpers) => {
+        const maskedTexts = [helpers.lines().map(line => line.masked).join('\n')]
+        for (const text of helpers.includedTexts()) {
+            maskedTexts.push(helpers.linesForText(text).map(line => line.masked).join('\n'))
+        }
+
+        const declared = new Set()
+        for (const text of maskedTexts) {
+            for (const match of text.matchAll(/^\s*(?:async\s+)?(?:def|class)\s+(\w+)/gm)) declared.add(match[1])
+            for (const match of text.matchAll(/^\s*import\s+(.+)$/gm)) {
+                for (const part of match[1].split(',')) {
+                    const segments = part.trim().split(/\s+as\s+/)
+                    const alias = segments[segments.length - 1].trim().split('.')[0]
+                    if (alias) declared.add(alias)
+                }
+            }
+            for (const match of text.matchAll(/^\s*from\s+[\w.]+\s+import\s+([^\n]+)$/gm)) {
+                for (const part of match[1].replace(/[()\\]/g, '').split(',')) {
+                    const segments = part.trim().split(/\s+as\s+/)
+                    const alias = segments[segments.length - 1].trim()
+                    if (alias && alias !== '*') declared.add(alias)
+                }
+            }
+        }
+
+        return [...new Set([
+            ...declared,
+            ...pythonBuiltins,
+            'def', 'class', 'if', 'elif', 'else', 'for', 'while', 'return',
+            'import', 'from', 'try', 'except', 'finally', 'with', 'True', 'False', 'None'
+        ])]
+    },
     indent: {
-        unit: '    ',
+        unit: '\t',
         increaseAfter: (line) => line.trimEnd().endsWith(':'),
         closers: ')]}'
     }

@@ -14,9 +14,25 @@ right: 0;
 top: 37px;
 user-select: none;
 overflow-y: auto;
-overflow-x: hidden;
+overflow-x: auto;
 border-left: 1px solid #313337;
 border-top: 1px solid #3a3d45;
+scrollbar-width: thin;
+scrollbar-color: #4a4f5a transparent;
+}
+
+.filetree::-webkit-scrollbar {
+height: 6px;
+width: 6px;
+}
+
+.filetree::-webkit-scrollbar-thumb {
+background-color: #4a4f5a;
+border-radius: 3px;
+}
+
+.filetree::-webkit-scrollbar-track {
+background: transparent;
 }
 
 body.no-filetree .filetree {

@@ -122,6 +122,7 @@ app.whenReady().then(() => {
     mainWin = new BrowserWindow({
         width: 1280,
         height: 920,
+        icon: path.join(__dirname, 'img', 'icon.png'),
         titleBarStyle: 'hidden',
         titleBarOverlay: {
             color: themeTitleBarColors[theme].color,

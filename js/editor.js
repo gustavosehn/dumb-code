@@ -172,7 +172,7 @@ const tabKey = EditorView.domEventHandlers({
 
         e.preventDefault()
         const range = view.state.selection.main
-        const indentUnit = typeof DumbSyntax !== "undefined" && DumbSyntax.activeIndentConfig ? DumbSyntax.activeIndentConfig().unit || "\t" : "\t"
+        const indentUnit = "\t"
         view.dispatch({
             changes: { from: range.from, to: range.to, insert: indentUnit },
             selection: { anchor: range.from + indentUnit.length }

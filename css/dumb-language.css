@@ -1,3 +1,9 @@
+@font-face {
+    font-family: "Nerd Symbols";
+    src: url('../fonts/NerdSymbols.ttf') format('truetype');
+    font-weight: 400;
+}
+
 .dumb-token.dumb-keyword {
 color: #ffb86c;
 }
@@ -44,6 +50,19 @@ color: #5eead4;
 
 .dumb-token.dumb-decorator {
 color: #ffb86c;
+}
+
+.dumb-token.dumb-target {
+color: #ff9e2c;
+}
+
+.dumb-token.dumb-command {
+color: #f5a83f;
+}
+
+.dumb-token.dumb-argument {
+color: #98FF3D;
+font-family: "Nerd Symbols", "Lilex", monospace;
 }
 
 body .tree-icon.tree-lang-image,

@@ -250,7 +250,11 @@ function setActiveTab(tab) {
             if (typeof view !== "undefined" && typeof fileStore !== "undefined" && tab.path) {
                 view.dom.style.display = ""
                 activeFilePath = tab.path
-                const content = fileStore[tab.path] || ""
+                let content = fileStore[tab.path] || ""
+                if (typeof DumbSyntax !== "undefined" && DumbSyntax.spacesToTabs) {
+                    content = DumbSyntax.spacesToTabs(content)
+                    fileStore[tab.path] = content
+                }
                 view.dispatch({
                     changes: { from: 0, to: view.state.doc.length, insert: content }
                 })

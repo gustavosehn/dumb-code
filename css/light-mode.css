@@ -423,3 +423,15 @@ body.light-mode .dumb-token.dumb-comment {
 body.light-mode .dumb-token.dumb-constant {
     color: #00796b;
 }
+
+body.light-mode .dumb-token.dumb-target {
+    color: #c26900;
+}
+
+body.light-mode .dumb-token.dumb-command {
+    color: #c46a00;
+}
+
+body.light-mode .dumb-token.dumb-argument {
+    color: #2e7d32;
+}

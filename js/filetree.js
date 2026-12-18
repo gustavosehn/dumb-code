@@ -512,6 +512,7 @@ function createInlineInput(initialValue, onInput) {
 }
 
 async function startNewFile(parentNode) {
+    if (renameActive && !document.querySelector(".tree-inline-input")) renameActive = false
     if (renameActive || !parentNode) return
     renameActive = true
 
@@ -522,6 +523,11 @@ async function startNewFile(parentNode) {
     const parentPath = parentNode.path
     const childContainer = findChildContainer(parentNode)
     if (!childContainer) { renameActive = false; return }
+
+    childContainer.style.display = "block"
+    const parentRow = [...filetreeEl.querySelectorAll(".tree-row")].find(row => row._node && row._node.path === parentNode.path)
+    const parentIcon = parentRow ? parentRow.querySelector(".tree-icon") : null
+    if (parentIcon && parentIcon.tagName === "IMG") parentIcon.src = "img/folder-open.svg"
 
     const depth = getNodeDepth(parentNode)
     const placeholderRow = document.createElement("div")
@@ -562,6 +568,7 @@ async function startNewFile(parentNode) {
 }
 
 async function startNewFolder(parentNode) {
+    if (renameActive && !document.querySelector(".tree-inline-input")) renameActive = false
     if (renameActive || !parentNode) return
     renameActive = true
 
@@ -571,6 +578,11 @@ async function startNewFolder(parentNode) {
 
     const childContainer = findChildContainer(parentNode)
     if (!childContainer) { renameActive = false; return }
+
+    childContainer.style.display = "block"
+    const parentRow = [...filetreeEl.querySelectorAll(".tree-row")].find(row => row._node && row._node.path === parentNode.path)
+    const parentIcon = parentRow ? parentRow.querySelector(".tree-icon") : null
+    if (parentIcon && parentIcon.tagName === "IMG") parentIcon.src = "img/folder-open.svg"
 
     const depth = getNodeDepth(parentNode)
     const placeholderRow = document.createElement("div")

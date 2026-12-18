@@ -74,6 +74,30 @@ font-family: "Lilex", monospace;
 line-height: 21px;
 padding-top: 5px;
 overflow: auto;
+scrollbar-width: thin;
+scrollbar-color: #4a4f5a transparent;
+}
+
+.cm-scroller::-webkit-scrollbar {
+height: 8px;
+width: 8px;
+}
+
+.cm-scroller::-webkit-scrollbar-thumb {
+background-color: #4a4f5a;
+border-radius: 4px;
+}
+
+.cm-scroller::-webkit-scrollbar-track {
+background: transparent;
+}
+
+.cm-editor .cm-content {
+white-space: nowrap;
+}
+
+.cm-editor .cm-line {
+white-space: nowrap;
 }
 
 .cm-line {

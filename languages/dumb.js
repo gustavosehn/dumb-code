@@ -1,4 +1,4 @@
-const dumbKeywords = new Set(['require', 'if', 'else', 'while', 'for', 'fn', 'put', 'move', 'jump', 'halt', 'xor', 'bits', 'org'])
+const dumbKeywords = new Set(['require', 'if', 'else', 'pad', 'db', 'dw', 'while', 'for', 'fn', 'put', 'mut', 'const', 'move', 'jump', 'halt', 'xor', 'bits', 'org'])
 const dumbTypes = new Set(['void', 'char', 'int', 'float', 'double', 'str'])
 const dumbRegisters = new Set([
     'al', 'ah', 'bl', 'bh', 'cl', 'ch', 'dl', 'dh',
@@ -134,7 +134,7 @@ function findDumbFunctionAtCaret(doc, pos) {
     return null
 }
 
-const dumbStdBuiltins = new Set(['print', 'println', 'printc', 'ask', 'strip', 'split'])
+const dumbStdBuiltins = new Set(['print', 'println', 'printc', 'readLine', 'strip', 'split'])
 
 function collectDumbDeclaredNames(maskedLines) {
     const declared = new Set()
@@ -159,7 +159,7 @@ function collectDumbDeclaredNames(maskedLines) {
             }
         }
 
-        for (const match of text.matchAll(/\b(?:void|char|int|float|double|str)\s*\*?\s*(\w+)/g)) {
+        for (const match of text.matchAll(/\b(?:void|char|int|float|double|str)\s*\*?\s*(?:(?:mut|const)\s+)?(\w+)/g)) {
             declared.add(match[1])
         }
     }
@@ -247,7 +247,12 @@ function findDumbErrors(doc, helpers) {
             if (dumbStdBuiltins.has(word) && !declared.has(word)) {
                 if (!hasStd && !reportedStd.has(word)) {
                     reportedStd.add(word)
-                    errors.push({ from, to, message: "'" + word + "' is not declared (add 'require :std:')" })
+                    errors.push({
+                        from, to,
+                        message: (token.type === 'function'
+                            ? "Call to undeclared function '" + word + "'"
+                            : "'" + word + "' is not declared") + " (add 'require :std:')"
+                    })
                 }
                 continue
             }
@@ -258,7 +263,10 @@ function findDumbErrors(doc, helpers) {
             errors.push({
                 from,
                 to,
-                message: "Unknown identifier '" + word + "'" + (suggestion ? ". Did you mean '" + suggestion + "'?" : '')
+                message: (token.type === 'function'
+                    ? "Call to undeclared function '" + word + "'"
+                    : "Unknown identifier '" + word + "'") +
+                    (suggestion ? ". Did you mean '" + suggestion + "'?" : '')
             })
         }
     }
@@ -277,7 +285,7 @@ function findDumbErrors(doc, helpers) {
 
     const varTypes = new Map()
     for (const text of maskedLines) {
-        for (const match of text.matchAll(/\b(void|char|int|float|double|str)\s*\*?\s*(\w+)/g)) {
+        for (const match of text.matchAll(/\b(void|char|int|float|double|str)\s*\*?\s*(?:(?:mut|const)\s+)?(\w+)/g)) {
             varTypes.set(match[2], match[1])
         }
 
@@ -327,16 +335,18 @@ function findDumbErrors(doc, helpers) {
                 const rangeEnd = lineInfo.from + returnMatch.index +
                     lineInfo.masked.slice(returnMatch.index, exprEnd).trimEnd().length
 
+                const actualKind = dumbReturnKind(exprText, varTypes)
+
                 if (enclosingFn.returnType === 'void') {
                     errors.push({
                         from: lineInfo.from + returnMatch.index,
                         to: rangeEnd,
-                        message: "Function '" + enclosingFn.name + "' is void but returns a value with '>>'"
+                        message: "Function '" + enclosingFn.name + "' is declared void, but it returns " +
+                            (actualKind ? DumbSyntax.displayType(actualKind) : 'a value')
                     })
                     continue
                 }
 
-                const actualKind = dumbReturnKind(exprText, varTypes)
                 if (!actualKind) continue
 
                 const compatible = actualKind === enclosingFn.returnType ||
@@ -347,8 +357,8 @@ function findDumbErrors(doc, helpers) {
                 errors.push({
                     from: lineInfo.from + returnMatch.index,
                     to: rangeEnd,
-                    message: "Function '" + enclosingFn.name + "' returns " + enclosingFn.returnType +
-                        ", but '>>' returns " + actualKind
+                    message: "Function '" + enclosingFn.name + "' returns " + DumbSyntax.displayType(enclosingFn.returnType) +
+                        ", but '>>' returns " + DumbSyntax.displayType(actualKind)
                 })
             }
         }
@@ -388,13 +398,19 @@ DumbSyntax.registerLanguage({
     tokenize: tokenizeDumbLine,
     breadcrumb: findDumbFunctionAtCaret,
     diagnostics: findDumbErrors,
-    completions: [
-        'println', 'printc', 'print', 'ask', 'strip', 'split',
-        'require', 'put', 'move', 'jump', 'halt', 'xor', 'bits', 'org',
-        'fn', 'if', 'else', 'while', 'for',
-        'void', 'char', 'int', 'float', 'double', 'str',
-        'ax', 'bx', 'cx', 'dx', 'eax', 'ebx', 'ecx', 'edx', 'rax', 'rbx', 'rcx', 'rdx', 'ah'
-    ],
+    completions: (doc, pos, prefix, helpers) => {
+        const maskedLines = helpers.lines().map(line => line.masked)
+        for (const text of helpers.includedTexts()) {
+            for (const line of helpers.linesForText(text)) maskedLines.push(line.masked)
+        }
+
+        const declared = collectDumbDeclaredNames(maskedLines)
+        const items = [...declared]
+        if (helpers.includes().includes('std')) items.push(...dumbStdBuiltins)
+        items.push(...dumbKeywords, ...dumbTypes, ...dumbRegisters)
+
+        return [...new Set(items)]
+    },
     indent: {
         unit: '\t',
         increaseAfter: (line) => line.trimEnd().endsWith('{'),

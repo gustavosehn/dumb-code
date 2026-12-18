@@ -40,11 +40,21 @@ display: flex;
 align-items: flex-end;
 overflow-x: auto;
 overflow-y: hidden;
-scrollbar-width: none;
+scrollbar-width: thin;
+scrollbar-color: #4a4f5a transparent;
 }
 
 .tabbar::-webkit-scrollbar {
-display: none;
+height: 6px;
+}
+
+.tabbar::-webkit-scrollbar-thumb {
+background-color: #4a4f5a;
+border-radius: 3px;
+}
+
+.tabbar::-webkit-scrollbar-track {
+background: transparent;
 }
 
 .tab {

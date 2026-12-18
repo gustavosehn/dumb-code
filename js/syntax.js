@@ -14,6 +14,9 @@ function syntaxLanguageForPath(filePath) {
 
     const normalized = value.replace(/\\/g, '/')
     const baseName = normalized.slice(normalized.lastIndexOf('/') + 1)
+    const filenameMatch = syntaxLanguages.find(language => language.filename && language.filename.toLowerCase() === baseName.toLowerCase())
+    if (filenameMatch) return filenameMatch
+
     const dotIndex = baseName.lastIndexOf('.')
     if (dotIndex === -1) return null
 
@@ -297,6 +300,11 @@ function findBraceFunctionAtCaret(doc, pos, language, options) {
         const masked = maskSyntaxLine(line.text, tokens)
         const limit = lineNumber === caretLine.number ? pos - line.from : masked.length
         const text = masked.slice(0, limit)
+
+        if (/^\s*#/.test(text)) {
+            statement = ''
+            continue
+        }
 
         for (const char of text) {
             if (char === ';') {
@@ -641,6 +649,13 @@ function syntaxParseCallSignatures(text, languageId) {
     return signatures
 }
 
+function syntaxDisplayType(type) {
+    const value = String(type || '')
+    if (value === 'str') return 'string'
+    if (value.endsWith('*') && value.slice(0, -1) === 'str') return 'string*'
+    return value
+}
+
 function syntaxLiteralKind(expr, varTypes, languageId) {
     let text = String(expr).trim()
     if (text.startsWith('-') || text.startsWith('+')) text = text.slice(1).trim()
@@ -678,8 +693,16 @@ function syntaxTypesCompatible(paramType, argKind, languageId) {
     if (argBase === paramBase) return argPointer === paramPointer || (paramBase === 'void' && paramPointer)
     if (paramBase === 'void' && paramPointer) return true
     if (argBase === 'str') return (paramBase === 'char' && paramPointer) || paramBase === 'string' || paramBase === 'str'
-    if (argBase === 'char') return !paramPointer && ['char', 'int', 'long', 'short', 'unsigned', 'signed'].includes(paramBase)
-    if (argBase === 'int') return !paramPointer && ['int', 'long', 'short', 'unsigned', 'signed', 'size_t', 'ssize_t', 'char', 'float', 'double'].includes(paramBase)
+    if (argBase === 'char') return !paramPointer && (['char', 'int', 'long', 'short', 'unsigned', 'signed', 'uint8_t', 'int8_t'].includes(paramBase) || /^(?:u)?int8_t$/.test(paramBase))
+    if (argBase === 'int') {
+        if (paramPointer) return paramBase === 'void'
+        return [
+            'int', 'long', 'short', 'unsigned', 'signed', 'char', 'float', 'double',
+            'uint8_t', 'uint16_t', 'uint32_t', 'uint64_t',
+            'int8_t', 'int16_t', 'int32_t', 'int64_t',
+            'size_t', 'ssize_t', 'uint', 'ulong', 'ushort', 'bool'
+        ].includes(paramBase) || /^(?:u)?int(?:8|16|32|64)_t$/.test(paramBase) || /^(?:unsigned|signed)\s+(?:int|long|short)$/.test(paramBase) || paramBase.includes('long')
+    }
     if (argBase === 'float') return !paramPointer && ['float', 'double'].includes(paramBase)
     if (argBase === 'bool') return !paramPointer && ['bool', 'int'].includes(paramBase)
 
@@ -768,7 +791,7 @@ function syntaxCheckCalls(maskedText, signatures, originalText, context) {
                     from: argsStart + segStart + leadingSpaces,
                     to: argsStart + segEnd - trailingSpaces,
                     message: "Argument " + (segmentIndex + 1) + " of '" + name + "' expects " +
-                        paramType + ", but got " + argKind
+                        syntaxDisplayType(paramType) + ", but got " + syntaxDisplayType(argKind)
                 })
             })
         }
@@ -928,6 +951,9 @@ function refreshSyntaxCompletions(editorView) {
 
     const helpers = {
         lines: () => syntaxTokenizedLines(language, state.doc),
+        linesForText: (text) => syntaxTokenizedTextLines(language, text),
+        includes: () => syntaxParseIncludes(language, state.doc.toString()),
+        includedTexts: () => syntaxIncludedTextsFor(language, state.doc),
         wordAt: (targetPos) => syntaxWordAt(state.doc, targetPos)
     }
 
@@ -1031,7 +1057,7 @@ function acceptSyntaxCompletion(index) {
 }
 
 const syntaxCompletionListener = SyntaxEditorView.updateListener.of((update) => {
-    if (update.docChanged || update.selectionSet) refreshSyntaxCompletions(update.view)
+    if (update.docChanged) refreshSyntaxCompletions(update.view)
 })
 
 const syntaxCompletionKeys = SyntaxPrec.highest(SyntaxKeymap.of([
@@ -1135,6 +1161,14 @@ function activeIndentConfig() {
     return (language && language.indent) || defaultIndentConfig
 }
 
+function activeIndentUnit(doc) {
+    return '\t'
+}
+
+function spacesToTabs(text) {
+    return String(text).replace(/^ +/gm, (spaces) => '\t'.repeat(Math.max(1, Math.round(spaces.length / 4))))
+}
+
 const syntaxAutoIndent = SyntaxPrec.highest(SyntaxKeymap.of([{
     key: "Enter",
     run(editorView) {
@@ -1143,7 +1177,7 @@ const syntaxAutoIndent = SyntaxPrec.highest(SyntaxKeymap.of([{
         if (completionItems.length > 0 && acceptSyntaxCompletion()) return true
 
         const config = activeIndentConfig()
-        const unit = config.unit || '\t'
+        const unit = '\t'
         const state = editorView.state
         const sel = state.selection.main
         const pos = sel.head
@@ -1183,6 +1217,29 @@ const syntaxAutoIndent = SyntaxPrec.highest(SyntaxKeymap.of([{
 
         return true
     }
+}, {
+    key: "Backspace",
+    run(editorView) {
+        if (typeof activeTab !== "undefined" && activeTab && activeTab.media) return false
+
+        const state = editorView.state
+        const sel = state.selection.main
+        if (!sel.empty || sel.from === sel.to) return false
+
+        const line = state.doc.lineAt(sel.head)
+        if (sel.head <= line.from) return false
+
+        const textBeforeCursor = state.doc.sliceString(line.from, sel.head)
+        if (!/^\s*$/.test(textBeforeCursor)) return false
+        if (!textBeforeCursor.endsWith('\t')) return false
+
+        editorView.dispatch({
+            changes: { from: sel.head - 1, to: sel.head, insert: "" },
+            selection: { anchor: sel.head - 1 }
+        })
+
+        return true
+    }
 }]))
 
 window.DumbSyntax = {
@@ -1194,9 +1251,12 @@ window.DumbSyntax = {
     tokenizedLines: syntaxTokenizedLines,
     checkBrackets: checkSyntaxBrackets,
     closestMatch: syntaxClosestMatch,
+    displayType: syntaxDisplayType,
     parseCallSignatures: syntaxParseCallSignatures,
     checkCalls: syntaxCheckCalls,
     createCStyleTokenizer,
     findBraceFunctionAtCaret,
-    activeIndentConfig
+    activeIndentConfig,
+    activeIndentUnit,
+    spacesToTabs
 }

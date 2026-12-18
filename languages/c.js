@@ -201,6 +201,32 @@ function findCLikeErrors(doc, helpers, config) {
     return errors
 }
 
+function collectCLikeCompletions(helpers, config) {
+    const includedTexts = helpers.includedTexts()
+    const maskedLines = helpers.lines().map(line => line.masked)
+    for (const text of includedTexts) {
+        for (const line of helpers.linesForText(text)) maskedLines.push(line.masked)
+    }
+
+    const items = [...collectCLikeDeclaredNames(maskedLines, config)]
+
+    const includedNames = new Set(helpers.includes().map(name => String(name).toLowerCase()))
+    for (const text of includedTexts) {
+        for (const match of text.matchAll(/#\s*include\s*[<"]([^>"]+)[>"]/g)) {
+            includedNames.add(match[1].toLowerCase())
+        }
+    }
+    for (const includeName of includedNames) {
+        const headerFunctions = config.headerFunctions[includeName.split('/').pop()]
+        if (headerFunctions) items.push(...headerFunctions)
+    }
+
+    items.push(...config.keywords, ...config.types, ...config.constants)
+    return [...new Set(items)]
+}
+
+const cDiagnosticConfig = { keywords: cKeywords, types: cTypes, constants: cConstants, functions: cFunctions, headerFunctions: cHeaderFunctions, isCpp: false }
+
 DumbSyntax.registerLanguage({
     id: 'c',
     extensions: ['c', 'h'],
@@ -210,8 +236,8 @@ DumbSyntax.registerLanguage({
     breadcrumb: (doc, pos) => DumbSyntax.findBraceFunctionAtCaret(doc, pos, { createState: createCState, tokenize: tokenizeCLine }, {
         controlKeywords: ['if', 'else', 'for', 'while', 'switch', 'catch', 'do', 'try', 'finally']
     }),
-    diagnostics: (doc, helpers) => findCLikeErrors(doc, helpers, { keywords: cKeywords, types: cTypes, constants: cConstants, functions: cFunctions, headerFunctions: cHeaderFunctions, isCpp: false }),
-    completions: [...cFunctions, ...cKeywords, ...cTypes, ...cConstants],
+    diagnostics: (doc, helpers) => findCLikeErrors(doc, helpers, cDiagnosticConfig),
+    completions: (doc, pos, prefix, helpers) => collectCLikeCompletions(helpers, cDiagnosticConfig),
     indent: {
         unit: '\t',
         increaseAfter: (line) => line.trimEnd().endsWith('{'),

@@ -31,6 +31,8 @@ function createCppState() {
     return { inBlockComment: false }
 }
 
+const cppDiagnosticConfig = { keywords: cppKeywords, types: cppTypes, constants: cppConstants, functions: cppFunctions, headerFunctions: { ...cHeaderFunctions, iostream: ['cout', 'cin', 'cerr', 'endl'], string: ['string', 'getline'], vector: ['vector'] }, isCpp: true }
+
 DumbSyntax.registerLanguage({
     id: 'cpp',
     extensions: ['cpp', 'cc', 'cxx', 'c++', 'hpp', 'hh', 'hxx', 'h++', 'ipp'],
@@ -40,8 +42,8 @@ DumbSyntax.registerLanguage({
     breadcrumb: (doc, pos) => DumbSyntax.findBraceFunctionAtCaret(doc, pos, { createState: createCppState, tokenize: tokenizeCppLine }, {
         controlKeywords: ['if', 'else', 'for', 'while', 'switch', 'catch', 'do', 'try', 'finally']
     }),
-    diagnostics: (doc, helpers) => findCLikeErrors(doc, helpers, { keywords: cppKeywords, types: cppTypes, constants: cppConstants, functions: cppFunctions, headerFunctions: { ...cHeaderFunctions, iostream: ['cout', 'cin', 'cerr', 'endl'], string: ['string', 'getline'], vector: ['vector'] }, isCpp: true }),
-    completions: [...cppFunctions, ...cppKeywords, ...cppTypes, ...cppConstants],
+    diagnostics: (doc, helpers) => findCLikeErrors(doc, helpers, cppDiagnosticConfig),
+    completions: (doc, pos, prefix, helpers) => collectCLikeCompletions(helpers, cppDiagnosticConfig),
     indent: {
         unit: '\t',
         increaseAfter: (line) => line.trimEnd().endsWith('{'),
